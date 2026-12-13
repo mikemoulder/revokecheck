@@ -61,7 +61,7 @@ synthetic test PKI generated locally. It never touches a real vendor's keys or d
 
 ## Validation
 
-- `python3 -m unittest tests.test_checks tests.test_harness tests.test_history`: 41 tests, including one that
+- `python3 -m unittest tests.test_checks tests.test_harness tests.test_history tests.test_audit`: 44 tests, including one that
   requires the auditor to detect the defect behind every harness case.
 - `python3 -m harness.evaluate`: on 5 fresh synthetic PKIs the auditor detects 95 of 95
   planted defects with no other medium-or-higher finding.

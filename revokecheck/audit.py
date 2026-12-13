@@ -58,11 +58,17 @@ def summarize(points, findings, models_by_vid, vendors) -> dict:
     # a point "fails" if any finding at high/critical would make a spec-following consumer drop or misuse it
     failing_rules = {r.id for r in RULES.values() if r.severity in ("critical", "high") and r.id not in ("RC-HTTP",)}
     failing_points = {f["point"] for f in findings if f["rule"] in failing_rules}
+    # confirmed if any failing finding on the point is confirmed; otherwise it awaits manual review
+    confirmed_points = {f["point"] for f in findings if f["rule"] in failing_rules and f["verdict"] == "confirmed"}
     vid_of = {point_id(p): p.get("vid") for p in points}
     vids = collections.Counter(vid_of[pt] for pt in failing_points)
     return {
         "points": len(points),
         "points_failing_high": len(failing_points),
+        "points_failing_high_by_verdict": {
+            "confirmed": len(confirmed_points),
+            "needs_review": len(failing_points - confirmed_points),
+        },
         "by_rule": [
             {"rule": r, "verdict": v, "count": n, "points": len(points_with[r]),
              "severity": RULES[r].severity, "title": RULES[r].title}
@@ -71,7 +77,7 @@ def summarize(points, findings, models_by_vid, vendors) -> dict:
         "failing_by_vendor": [
             {"vid": vid, "vendor": vendors.get(vid), "failing_points": n,
              "certified_models": len(models_by_vid.get(vid, ()))}
-            for vid, n in vids.most_common()
+            for vid, n in sorted(vids.items(), key=lambda kv: (-kv[1], kv[0]))
         ],
     }
 
@@ -83,7 +89,9 @@ def to_markdown(report: dict) -> str:
         f"- Snapshot: {m['started_at']} → {m['finished_at']} from `{m['dcl']}`",
         f"- Judged at: {report['judged_at']}",
         f"- Revocation points: {s['points']}; CRL URLs fetched: {m['crl_fetched']}/{m['crl_urls']}",
-        f"- Points with a high/critical finding: **{s['points_failing_high']}** of {s['points']}", "",
+        f"- Points with a high/critical finding: **{s['points_failing_high']}** of {s['points']}"
+        f" ({s['points_failing_high_by_verdict']['confirmed']} confirmed,"
+        f" {s['points_failing_high_by_verdict']['needs_review']} needing manual review)", "",
         "| Rule | Severity | Verdict | Points | Title |", "|---|---|---|---|---|",
     ]
     for r in s["by_rule"]:
