@@ -47,6 +47,7 @@ RULES = {r.id: r for r in [
     Rule("RC-CHAIN", "high", "matter-6.2.4.1 step 5", "Signer certificate chain does not verify to the PAA"),
     Rule("RC-UNREACHABLE", "high", "matter-6.2.4.1 step 6", "CRL could not be fetched from its DCL URL"),
     Rule("RC-UNPARSEABLE", "high", "matter-6.2.4.1 step 6", "Fetched bytes are not a CRL"),
+    Rule("RC-PEM", "high", "interop (harness C24)", "CRL is PEM-encoded; the SDK generator and matter.js accept only DER, so its revocations are never applied"),
     Rule("RC-AKID", "high", "matter-6.2.4.1 step 7a", "CRL AKID does not equal the signer SKID"),
     Rule("RC-IDP", "high", "matter-6.2.4.1 step 7b", "Shared issuer but CRL IssuingDistributionPoint does not name this URL"),
     Rule("RC-SIG", "critical", "rfc5280 6.3", "CRL signature does not verify with the signer key"),
@@ -275,6 +276,8 @@ def audit_point(p: dict, fetch: dict | None, crl_bytes: bytes | None, ctx: Conte
     except ValueError as e:
         add("RC-UNPARSEABLE", "confirmed", str(e)[:120], sha256=sha)
         return out
+    if crl_bytes.lstrip().startswith(b"-----BEGIN"):
+        add("RC-PEM", "confirmed", "served as PEM text; DER-only consumers reject it", sha256=sha)
     ev = {"sha256": sha, "revoked": len(crl),
           "this_update": crl.last_update_utc.isoformat(),
           "next_update": crl.next_update_utc.isoformat() if crl.next_update_utc else None}

@@ -222,6 +222,14 @@ class PlantedDefects(unittest.TestCase):
         lab = Lab()
         self.assertOnly(run(lab, data=b"<html>not a crl</html>"), "RC-UNPARSEABLE")
 
+    def test_pem_encoded_crl(self):
+        # Valid in every other respect; both reference consumers reject PEM (harness C24).
+        from cryptography import x509 as _x
+        from cryptography.hazmat.primitives.serialization import Encoding
+        lab = Lab()
+        pem_crl = _x.load_der_x509_crl(lab.crl()).public_bytes(Encoding.PEM)
+        self.assertOnly(run(lab, data=pem_crl), "RC-PEM")
+
     def test_shared_issuer_without_idp(self):
         lab = Lab()
         a, b = lab.point(), lab.point(label="lab-2", dataURL="https://crl.lab.invalid/pai-2.crl")
