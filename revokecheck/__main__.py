@@ -1,4 +1,4 @@
-"""Command line: python -m revokecheck {snapshot,audit,diff}"""
+"""Command line: python -m revokecheck {snapshot,audit,diff,history}"""
 from __future__ import annotations
 
 import argparse
@@ -7,7 +7,7 @@ import json
 import pathlib
 import sys
 
-from . import audit, snapshot
+from . import audit, history, snapshot
 
 
 def main(argv=None) -> int:
@@ -30,7 +30,23 @@ def main(argv=None) -> int:
     d.add_argument("old")
     d.add_argument("new")
 
+    h = sub.add_parser("history", help="findings that need several snapshots (persistence, rollback)")
+    h.add_argument("snapshots", nargs="+")
+    h.add_argument("--min-failures", type=int, default=3, help="failed fetches in a row to confirm (default 3)")
+    h.add_argument("--min-span-hours", type=float, default=24, help="hours those failures must span (default 24)")
+    h.add_argument("--out", help="directory for history.json and history.md")
+
     args = ap.parse_args(argv)
+    if args.cmd == "history":
+        rep = history.analyse(args.snapshots, args.min_failures, dt.timedelta(hours=args.min_span_hours))
+        md = history.to_markdown(rep)
+        if args.out:
+            out = pathlib.Path(args.out)
+            out.mkdir(parents=True, exist_ok=True)
+            (out / "history.json").write_text(json.dumps(rep, indent=1))
+            (out / "history.md").write_text(md)
+        print(md)
+        return 0
     if args.cmd == "snapshot":
         out = snapshot.take(args.out, args.dcl, args.workers, not args.no_compliance)
         print(json.dumps(json.loads((out / "meta.json").read_text()), indent=1))

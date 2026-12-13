@@ -112,7 +112,8 @@ class Pki:
     # ------------------------------------------------------------------ CRLs
     def crl(self, *, serials=(REVOKED_SERIAL,), this_update=None, next_update=None, signer_key=None,
             issuer: x509.Name | None = None, akid_key=None, critical_unknown_ext=False,
-            idp_url: str | None = None, drop_next_update=False, delegated=None, authority: str = "pai") -> bytes:
+            idp_url: str | None = None, drop_next_update=False, delegated=None, authority: str = "pai",
+            crl_number: int = 1) -> bytes:
         """DER CRL for the PAI. Defaults: valid, fresh (issued yesterday, 30 days validity).
 
         delegated=(signer_cert, signer_key) builds an indirect CRL like the live delegated ones:
@@ -131,7 +132,7 @@ class Pki:
              .issuer_name(issuer or self.pai.subject)
              .last_update(this_update).next_update(next_update)
              .add_extension(x509.AuthorityKeyIdentifier.from_issuer_public_key((akid_key or self.pai_key).public_key()), False)
-             .add_extension(x509.CRLNumber(1), False))
+             .add_extension(x509.CRLNumber(crl_number), False))
         if idp_url or delegated:
             b = b.add_extension(x509.IssuingDistributionPoint(
                 full_name=[x509.UniformResourceIdentifier(idp_url or "http://crl.invalid/pai.crl")], relative_name=None,
