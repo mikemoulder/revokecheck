@@ -3,18 +3,23 @@ REST mode (--use-main-net-http) against the mock DCL.
 
 The only change is the module constant PRODUCTION_NODE_URL_REST, set to the mock's URL
 before the CLI runs, so every request follows the same code path it takes against MainNet.
-The generated revocation set is what chip-tool's TestDACRevocationDelegateImpl consumes:
-a DAC is refused iff its serial appears under its issuer's entry, so the verdict is read
-straight from the set.
+The generated revocation set is what chip-tool consumes through
+TestDACRevocationDelegateImpl (--dac-revocation-set-path). `chiptool_is_revoked` is a line
+by line port of that delegate's IsEntityRevoked (src/credentials/attestation_verifier/
+TestDACRevocationDelegateImpl.cpp at the pinned commit), including its early return when a
+matching entry fails cross-validation. It is a port that was read, not chip-tool executed.
 """
 from __future__ import annotations
 
+import base64
 import json
 import os
 import re
 import subprocess
 import sys
 import tempfile
+
+from cryptography import x509
 
 from ..pki import GOOD_SERIAL, REVOKED_SERIAL, skid_hex
 from ..verdict import Observation
@@ -38,6 +43,34 @@ def _hex(serial: int) -> str:
     return h if len(h) % 2 == 0 else "0" + h
 
 
+def _akid_hex(cert: x509.Certificate) -> str:
+    return cert.extensions.get_extension_for_class(x509.AuthorityKeyIdentifier).value.key_identifier.hex().upper()
+
+
+def chiptool_is_revoked(entries: list, dac: x509.Certificate) -> bool:
+    """Port of TestDACRevocationDelegateImpl::IsEntityRevoked for one certificate."""
+    issuer_b64 = base64.b64encode(dac.issuer.public_bytes()).decode()
+    akid = _akid_hex(dac)
+    serial = _hex(dac.serial_number)
+    for entry in entries:
+        if entry.get("issuer_name") != issuer_b64:
+            continue
+        if entry.get("issuer_subject_key_id") != akid:
+            continue
+        # CrossValidateCert: signer (or delegator) subject and SKID must equal issuer and AKID,
+        # otherwise the whole lookup returns false (VerifyOrReturnValue(..., false)).
+        signer_b64 = entry.get("crl_signer_delegator") or entry.get("crl_signer_cert", "")
+        try:
+            signer = x509.load_der_x509_certificate(base64.b64decode(signer_b64))
+        except ValueError:
+            return False
+        if not (skid_hex(signer) == akid and base64.b64encode(signer.subject.public_bytes()).decode() == issuer_b64):
+            return False
+        if serial in entry.get("revoked_serial_numbers", []):
+            return True
+    return False
+
+
 def run(generator: str, pythonpath: str, pki, case, mock) -> Observation:
     with tempfile.TemporaryDirectory() as d:
         out = os.path.join(d, "set.json")
@@ -54,9 +87,8 @@ def run(generator: str, pythonpath: str, pki, case, mock) -> Observation:
                            {"exit": r.returncode})
     akid = skid_hex(pki.pai)
     mine = [e for e in entries if e.get("issuer_subject_key_id", "").upper() == akid]
-    serials = {s.upper() for e in mine for s in e.get("revoked_serial_numbers", [])}
-    decision = "revoked" if _hex(REVOKED_SERIAL) in serials else "accepted"
-    good = "revoked" if _hex(GOOD_SERIAL) in serials else "accepted"
+    decision = "revoked" if chiptool_is_revoked(entries, pki.dac_revoked) else "accepted"
+    good = "revoked" if chiptool_is_revoked(entries, pki.dac_good) else "accepted"
     signal = "error" if any("ERROR" in l or "Traceback" in l for l in case_lines) else \
              "warning" if case_lines else "silent"
     return Observation(NAME, case.id, decision, good, signal, "\n".join(case_lines[-4:]),

@@ -56,6 +56,33 @@ class MockPaginatesLikeMainNet(unittest.TestCase):
             self.assertEqual(len(by_skid["pkiRevocationDistributionPointsByIssuerSubjectKeyID"]["points"]), 1)
 
 
+class ChipToolMatchingPort(unittest.TestCase):
+    """The port of TestDACRevocationDelegateImpl::IsEntityRevoked."""
+
+    def entry(self, serials, signer=None):
+        import base64
+        from cryptography.hazmat.primitives.serialization import Encoding
+        return {"type": "revocation_set", "issuer_subject_key_id": skid_hex(PKI.pai),
+                "issuer_name": base64.b64encode(PKI.pai.subject.public_bytes()).decode(),
+                "revoked_serial_numbers": serials,
+                "crl_signer_cert": base64.b64encode((signer or PKI.pai).public_bytes(Encoding.DER)).decode()}
+
+    def test_listed_and_unlisted(self):
+        from harness.adapters.chip_generator import chiptool_is_revoked
+        e = [self.entry(["04D2"])]
+        self.assertTrue(chiptool_is_revoked(e, PKI.dac_revoked))
+        self.assertFalse(chiptool_is_revoked(e, PKI.dac_good))
+
+    def test_failed_cross_validation_ends_the_lookup(self):
+        # chip-tool returns false at the first matching entry whose signer does not
+        # cross-validate, even when a later entry lists the serial.
+        from harness.adapters.chip_generator import chiptool_is_revoked
+        e = [self.entry([], signer=PKI.paa), self.entry(["04D2"])]
+        e[0]["issuer_subject_key_id"] = skid_hex(PKI.pai)
+        self.assertFalse(chiptool_is_revoked(e, PKI.dac_revoked))
+        self.assertTrue(chiptool_is_revoked(e[1:], PKI.dac_revoked))
+
+
 class Grading(unittest.TestCase):
     def obs(self, decision, signal="silent", good="accepted"):
         return Observation("x", "C", decision, good, signal)
