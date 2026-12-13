@@ -17,6 +17,7 @@ from __future__ import annotations
 import base64
 import json
 import threading
+import time
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -28,6 +29,12 @@ from .cases import Case, Served
 from .pki import DAY, Pki, matter_name, pem, skid_hex
 
 DEFAULT_PAGE = 100
+STALL_SECONDS = 600
+
+
+class _Server(ThreadingHTTPServer):
+    daemon_threads = True
+    block_on_close = False
 
 
 def colon_skid(hex_upper: str) -> str:
@@ -81,7 +88,8 @@ class MockDcl:
         self.world = world
         self.log: list[str] = []
         handler = self._handler()
-        self.httpd = ThreadingHTTPServer((host, 0), handler)
+        self.httpd = _Server((host, 0), handler)
+        self.stop = threading.Event()
         self.base = f"http://{host}:{self.httpd.server_address[1]}"
         self.thread = threading.Thread(target=self.httpd.serve_forever, daemon=True)
 
@@ -90,6 +98,7 @@ class MockDcl:
         return self
 
     def __exit__(self, *exc):
+        self.stop.set()
         self.httpd.shutdown()
         self.httpd.server_close()
 
@@ -124,6 +133,9 @@ class MockDcl:
 
                 if path in w.served:
                     s = w.served[path]
+                    if s.stall:
+                        mock.stop.wait(STALL_SECONDS)
+                        return
                     if s.body is None or s.status != 200:
                         self.send_response(s.status or 404)
                         self.send_header("Content-Length", "0")

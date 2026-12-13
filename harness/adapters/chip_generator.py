@@ -22,7 +22,7 @@ import tempfile
 from cryptography import x509
 
 from ..pki import GOOD_SERIAL, REVOKED_SERIAL, skid_hex
-from ..verdict import Observation
+from ..verdict import HANG_BUDGET, Observation
 
 NAME = "chip-generator"
 
@@ -75,8 +75,12 @@ def run(generator: str, pythonpath: str, pki, case, mock) -> Observation:
     with tempfile.TemporaryDirectory() as d:
         out = os.path.join(d, "set.json")
         env = dict(os.environ, PYTHONPATH=pythonpath, PYTHONWARNINGS="ignore")
-        r = subprocess.run([sys.executable, "-c", WRAPPER, generator, mock.base, out],
-                           capture_output=True, text=True, env=env, timeout=600)
+        try:
+            r = subprocess.run([sys.executable, "-c", WRAPPER, generator, mock.base, out],
+                               capture_output=True, text=True, env=env, timeout=HANG_BUDGET)
+        except subprocess.TimeoutExpired:
+            return Observation(NAME, case.id, "hang", "hang", "error", f"killed after {HANG_BUDGET} s",
+                               {"crl_fetches": sum(1 for p in mock.log if p.startswith("/crl/") and "filler" not in p)})
         entries = json.load(open(out)) if os.path.exists(out) else None
     log = (r.stdout + r.stderr)
     lines = [l for l in log.splitlines() if re.search(r"\b(WARNING|ERROR|CRITICAL)\b|Traceback", l)]

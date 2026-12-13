@@ -3,12 +3,17 @@ from __future__ import annotations
 
 import dataclasses
 
+# Wall-clock budget per implementation run. A Matter commissioner holds the device's fail-safe
+# timer open while it verifies attestation (60 s default in rs-matter and chip-tool), so a run
+# that has not answered in twice that has stalled commissioning.
+HANG_BUDGET = 120
+
 
 @dataclasses.dataclass
 class Observation:
     impl: str
     case: str
-    decision: str          # revoked | accepted | error   (fate of the revoked DAC)
+    decision: str          # revoked | accepted | error | hang   (fate of the revoked DAC)
     good_decision: str     # same, for the never-revoked DAC (false-revocation check)
     signal: str            # silent | warning | error     (did the implementation flag the CRL?)
     signal_text: str = ""
@@ -23,6 +28,8 @@ def grade(obs: Observation, usable: bool | None, listed: bool) -> tuple[str, str
     FAIL   used a CRL it must reject, missed a valid revocation, or revoked the good DAC
     INFO   the specification leaves this case open
     """
+    if obs.decision == "hang":
+        return ("INFO" if usable is None else "FAIL"), f"no answer within {HANG_BUDGET} s"
     if obs.decision == "error" and obs.good_decision == "error":
         return "INFO", "implementation errored on both DACs"
     if obs.good_decision == "revoked":

@@ -13,7 +13,7 @@ import subprocess
 import tempfile
 
 from ..pki import GOOD_SERIAL, REVOKED_SERIAL, der, skid_hex
-from ..verdict import Observation
+from ..verdict import HANG_BUDGET, Observation
 
 NAME = "matter.js"
 
@@ -41,7 +41,10 @@ def run(node_dir: str, pki, case, mock) -> Observation:
         path = f.name
     try:
         r = subprocess.run(["node", os.path.join(node_dir, "probe.mjs"), path], capture_output=True,
-                           text=True, cwd=node_dir, timeout=180)
+                           text=True, cwd=node_dir, timeout=HANG_BUDGET)
+    except subprocess.TimeoutExpired:
+        return Observation(NAME, case.id, "hang", "hang", "error", f"killed after {HANG_BUDGET} s",
+                           {"crl_fetches": sum(1 for p in mock.log if p.startswith("/crl/"))})
     finally:
         os.unlink(path)
     out = r.stdout.splitlines()

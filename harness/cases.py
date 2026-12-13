@@ -37,6 +37,7 @@ class Served:
     body: bytes | None      # None -> 404
     status: int = 200
     content_type: str = "application/pkix-crl"
+    stall: bool = False     # accept the connection, then never answer
 
 
 @dataclasses.dataclass
@@ -116,6 +117,11 @@ def build(pki: Pki) -> list[Case]:
     # C18: the case point sits beyond the DCL's default page of 100 records
     simple("C18", "valid listing CRL, point is record 151 of the ledger (pagination)", None, True, True,
            pki.crl(serials=listed), filler=150)
+
+    # C20: the CRL host accepts the TCP connection and never answers (on-path stall)
+    path = "/crl/C20/0.crl"
+    cases.append(Case("C20", "CRL host accepts the connection and never answers", "RC-UNREACHABLE", None, False,
+                      [_point(pki, path)], [Served(path, None, stall=True)]))
 
     # Attack-impact variant: what an on-path attacker would serve
     simple("C19", "attack: forged CRL with the revoked DAC removed", "RC-SIG", False, False,
