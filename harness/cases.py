@@ -123,6 +123,16 @@ def build(pki: Pki) -> list[Case]:
     cases.append(Case("C20", "CRL host accepts the connection and never answers", "RC-UNREACHABLE", None, False,
                       [_point(pki, path)], [Served(path, None, stall=True)]))
 
+    # C21/C22: delegated CRL signer, profiled on the four live delegated points (VID 0x6006)
+    for cid, title, rule, usable, crl_sign in (
+            ("C21", "delegated signer, indirect CRL as deployed in the ledger, lists the revoked DAC", None, True, True),
+            ("C22", "delegated signer without the cRLSign key usage, lists the revoked DAC", "RC-KU", False, False)):
+        signer = pki.delegated_signer(crl_sign=crl_sign)
+        path = f"/crl/{cid}/0.crl"
+        cases.append(Case(cid, title, rule, usable, True,
+                          [_point(pki, path, crlSignerCertificate=pem(signer[0]), crlSignerDelegator=pem(pki.pai))],
+                          [Served(path, pki.crl(serials=listed, delegated=signer, idp_url="http://127.0.0.1" + path))]))
+
     # Attack-impact variant: what an on-path attacker would serve
     simple("C19", "attack: forged CRL with the revoked DAC removed", "RC-SIG", False, False,
            pki.crl(serials=(), signer_key=pki.attacker_key))
