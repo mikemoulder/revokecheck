@@ -83,6 +83,28 @@ class ChipToolMatchingPort(unittest.TestCase):
         self.assertTrue(chiptool_is_revoked(e[1:], PKI.dac_revoked))
 
 
+@unittest.skipUnless(__import__("shutil").which("openssl"), "openssl CLI not installed")
+class CrosscheckSignaturePath(unittest.TestCase):
+    """The independent OpenSSL signature check must reject a forged CRL, not only pass good ones."""
+
+    def verify(self, crl_der):
+        import pathlib, subprocess, tempfile
+        from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+        from harness.crosscheck import split_crl
+        tbs, sig = split_crl(crl_der)
+        with tempfile.TemporaryDirectory() as d:
+            d = pathlib.Path(d)
+            (d / "pub.pem").write_bytes(PKI.pai.public_key().public_bytes(Encoding.PEM, PublicFormat.SubjectPublicKeyInfo))
+            (d / "tbs").write_bytes(tbs)
+            (d / "sig").write_bytes(sig)
+            return subprocess.run(["openssl", "dgst", "-sha256", "-verify", str(d / "pub.pem"), "-signature",
+                                   str(d / "sig"), str(d / "tbs")], capture_output=True).returncode == 0
+
+    def test_genuine_and_forged(self):
+        self.assertTrue(self.verify(PKI.crl()))
+        self.assertFalse(self.verify(PKI.crl(signer_key=PKI.attacker_key)))
+
+
 class Grading(unittest.TestCase):
     def obs(self, decision, signal="silent", good="accepted"):
         return Observation("x", "C", decision, good, signal)
