@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import dataclasses
 import datetime as dt
+import hashlib
 import json
 import pathlib
 
@@ -43,6 +44,8 @@ class Obs:
     next_update: dt.datetime | None = None
     crl_number: int | None = None
     serials: frozenset = frozenset()
+    tbs: str | None = None          # hash of the signed content: ECDSA re-signing changes the
+                                    # file bytes but not this, and is not a new CRL
 
 
 def observe(snapshot: str | pathlib.Path) -> tuple[dt.datetime, dict[str, Obs]]:
@@ -65,6 +68,7 @@ def observe(snapshot: str | pathlib.Path) -> tuple[dt.datetime, dict[str, Obs]]:
                 except x509.ExtensionNotFound:
                     pass
                 o.serials = frozenset(r.serial_number for r in crl)
+                o.tbs = hashlib.sha256(crl.tbs_certlist_bytes).hexdigest()
             except ValueError:
                 pass
         out[point_id(p)] = o
@@ -102,9 +106,9 @@ def analyse(snapshots: list, min_failures: int = 3, min_span: dt.timedelta = dt.
                 http=[o.http for o in reversed(run)], since=run[-1].at.isoformat())
 
         good = [o for o in obs if o.fetched and o.this_update is not None]
-        versions[pid] = len({o.sha256 for o in good})
+        versions[pid] = len({o.tbs for o in good})
         for prev, cur in zip(good, good[1:]):
-            if prev.sha256 == cur.sha256:
+            if prev.tbs == cur.tbs:
                 continue
             ev = dict(earlier=prev.at.isoformat(), later=cur.at.isoformat())
             if prev.crl_number is not None and cur.crl_number is not None:

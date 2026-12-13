@@ -57,6 +57,7 @@ RULES = {r.id: r for r in [
     Rule("RC-NO-NEXT", "medium", "rfc5280 6.3", "CRL has no nextUpdate"),
     Rule("RC-FUTURE", "medium", "rfc5280 6.3", "CRL thisUpdate is in the future"),
     Rule("RC-CRIT-EXT", "medium", "rfc5280 6.3", "CRL carries an unrecognised critical extension"),
+    Rule("RC-NO-CRLNUM", "low", "rfc5280 5.2.3", "CRL has no CRL number, so consumers cannot tell a newer list from an older one"),
     Rule("RC-KU", "high", "rfc5280 6.3", "Signer certificate lacks the cRLSign key usage"),
     Rule("RC-SIGNER-EXPIRED", "medium", "rfc5280 6.3", "Signer certificate is outside its validity period"),
     Rule("RC-ASKID", "high", "matter-6.2.4.1 step 9", "Authority SKID does not equal the point's issuerSubjectKeyID"),
@@ -333,6 +334,10 @@ def audit_point(p: dict, fetch: dict | None, crl_bytes: bytes | None, ctx: Conte
     for ext in crl.extensions:
         if ext.critical and ext.oid not in KNOWN_CRL_EXTENSIONS:
             add("RC-CRIT-EXT", "confirmed", f"critical {ext.oid.dotted_string}", **ev)
+    try:
+        crl.extensions.get_extension_for_class(x509.CRLNumber)
+    except x509.ExtensionNotFound:
+        add("RC-NO-CRLNUM", "confirmed", "no cRLNumber extension (RFC 5280: conforming issuers MUST include it)", **ev)
 
     # 9. authority SKID == point.issuerSubjectKeyID
     if p.get("isPAA") and not self_signed(signer) and paa is not None:

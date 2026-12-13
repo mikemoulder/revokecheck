@@ -70,11 +70,12 @@ class Lab:
         return p
 
     def crl(self, signer_key=None, issuer=None, last=NOW - DAY, nxt=NOW + 30 * DAY,
-            akid_key=None, idp=None, serials=(0x4D2,)):
+            akid_key=None, idp=None, serials=(0x4D2,), crl_number=1):
         b = (x509.CertificateRevocationListBuilder().issuer_name(issuer or self.pai.subject)
              .last_update(last).next_update(nxt)
-             .add_extension(x509.AuthorityKeyIdentifier.from_issuer_public_key((akid_key or self.pai_key).public_key()), False)
-             .add_extension(x509.CRLNumber(1), False))
+             .add_extension(x509.AuthorityKeyIdentifier.from_issuer_public_key((akid_key or self.pai_key).public_key()), False))
+        if crl_number is not None:
+            b = b.add_extension(x509.CRLNumber(crl_number), False)
         if idp:
             b = b.add_extension(x509.IssuingDistributionPoint(
                 full_name=[x509.UniformResourceIdentifier(idp)], relative_name=None, only_contains_user_certs=False,
@@ -111,6 +112,7 @@ class CleanBaselines(unittest.TestCase):
         data = (x509.CertificateRevocationListBuilder().issuer_name(lab.paa.subject)
                 .last_update(NOW - DAY).next_update(NOW + 30 * DAY)
                 .add_extension(x509.AuthorityKeyIdentifier.from_issuer_public_key(lab.paa_key.public_key()), False)
+                .add_extension(x509.CRLNumber(1), False)
                 .sign(lab.paa_key, hashes.SHA256()).public_bytes(serialization.Encoding.DER))
         p = lab.point(isPAA=True, crlSignerCertificate=pem(lab.paa), issuerSubjectKeyID=skid_hex(lab.paa),
                       dataDigest=base64.b64encode(hashlib.sha256(data).digest()).decode())
@@ -221,6 +223,10 @@ class PlantedDefects(unittest.TestCase):
     def test_unparseable(self):
         lab = Lab()
         self.assertOnly(run(lab, data=b"<html>not a crl</html>"), "RC-UNPARSEABLE")
+
+    def test_missing_crl_number(self):
+        lab = Lab()
+        self.assertOnly(run(lab, data=lab.crl(crl_number=None)), "RC-NO-CRLNUM")
 
     def test_pem_encoded_crl(self):
         # Valid in every other respect; both reference consumers reject PEM (harness C24).

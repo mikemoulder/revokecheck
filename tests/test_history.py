@@ -68,6 +68,15 @@ class History(unittest.TestCase):
                                write_snapshot(self.root, "b", self.t0 + DAY, b)])
         self.assertEqual(self.rules(rep), ["RC-CRLNUM-REUSE"])
 
+    def test_resigning_identical_content_is_not_a_new_crl(self):
+        # ECDSA signatures are randomised: same list, different file bytes.
+        a, b = PKI.crl(crl_number=3), PKI.crl(crl_number=3)
+        self.assertNotEqual(a, b)
+        rep = history.analyse([write_snapshot(self.root, "a", self.t0, a),
+                               write_snapshot(self.root, "b", self.t0 + DAY, b)])
+        self.assertEqual(rep["findings"], [])
+        self.assertEqual(rep["points_with_new_crl"], 0)
+
     def test_one_failure_stays_needs_review(self):
         rep = history.analyse([write_snapshot(self.root, "a", self.t0, PKI.crl()),
                                write_snapshot(self.root, "b", self.t0 + DAY, None, 403)])
