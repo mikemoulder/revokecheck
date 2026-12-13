@@ -1,0 +1,49 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build output
+.next/
+out/
+dist/
+build/
+*.tsbuildinfo
+
+# Environment. NEVER commit these. Commit .env.example instead.
+.env
+.env.local
+.env*.local
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Local research workspace: upstream clones, experiments, downloads. Never shipped.
+.work/
+
+# Ledger snapshots: large, regenerable, mostly third-party data.
+# One small example output is committed under examples/ instead.
+data/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor and OS
+.DS_Store
+Thumbs.db
+.idea/
+*.swp
+
+# Markdown: README.md ships, and so does every .md file README.md links to.
+# Everything else (CLAUDE.md, handoff.md, memory.md, scratch notes) stays local.
+# A doc that should reach judges gets linked from README.md, then run
+# assets/md-allowlist.sh to regenerate the block below. Do not edit it by hand.
+*.md
+!README.md
+# >>> lock-and-load: markdown linked from README.md (generated, do not edit)
+# <<< lock-and-load: markdown linked from README.md
