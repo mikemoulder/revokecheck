@@ -35,7 +35,7 @@ fi
 case "$MODE" in
   harness)
     echo "==> Stage 3: self-tests"
-    python3 -m unittest -q tests.test_checks tests.test_harness 2>&1 | tail -3
+    python3 -m unittest -q tests.test_checks tests.test_harness tests.test_history 2>&1 | tail -3
     echo "==> Stage 3: differential harness (${IMPLS[*]})"
     python3 -m harness.run "${IMPLS[@]}" --out "4_analysis_output/revokecheck/last_run/harness" \
         | tee "$OUT/harness.log"

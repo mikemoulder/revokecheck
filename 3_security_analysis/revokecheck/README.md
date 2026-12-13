@@ -6,7 +6,7 @@ that they agree.
 **Ledger audit** (`revokecheck/checks.py`, `revokecheck/audit.py`). Each revocation point in a
 snapshot is checked against the steps of the Matter revocation-set algorithm (Core spec
 6.2.4.1 as cited by the SDK) and against RFC 5280 6.3 CRL validation. The algorithm's own
-reference script leaves that RFC check as a TODO. There are 24 rules. Each finding carries one of
+reference script leaves that RFC check as a TODO. There are 25 rules. Each finding carries one of
 three verdicts: `confirmed`, `needs_review` (for example one failed fetch, which may be
 transient) or `unverifiable` (no approved PAA to anchor it). Impact is joined from the
 ledger's compliance records: certified models per vendor.
