@@ -54,6 +54,8 @@ class World:
         self.points: list[dict] = []
         self.served: dict[str, Served] = {s.path: s for s in case.served}
         self.approved: dict[str, x509.Certificate] = {skid_hex(pki.paa): pki.paa}
+        self.roots: set[str] = {skid_hex(pki.paa)}
+        self.page = DEFAULT_PAGE
         for i in range(case.filler_points):
             self._add_filler(i)
         self.points.extend(case.points)
@@ -81,6 +83,39 @@ class World:
         self.points.append(dict(vid=0xFFF1, pid=0, isPAA=False, label=f"filler-{i}", crlSignerCertificate=pem(cert),
                                 issuerSubjectKeyID=skid_hex(cert), dataURL=path, dataFileSize="", dataDigest="",
                                 dataDigestType=0, revocationType=1, schemaVersion=0, crlSignerDelegator=""))
+
+
+class ReplayWorld(World):
+    """The mock serves a RevokeCheck snapshot of the real ledger instead of a case: real point
+    records, real approved certificates and the CRL bytes collected with them. Each dataURL is
+    rewritten to the mock, so the implementation reads exactly what was fetched, offline."""
+
+    def __init__(self, snapshot: str, page: int = DEFAULT_PAGE):
+        import pathlib
+        snap = pathlib.Path(snapshot)
+        self.case = None
+        self.page = page
+        self.served = {}
+        self.approved, self.roots = {}, set()
+        for entry in json.loads((snap / "dcl/approved_certificates.json").read_text()):
+            for c in entry.get("certs", []):
+                try:
+                    cert = x509.load_pem_x509_certificate(c["pemCert"].encode())
+                except ValueError:
+                    continue
+                k = skid_hex(cert)
+                self.approved[k] = cert
+                if c.get("isRoot"):
+                    self.roots.add(k)
+        fetch = {f["url"]: f for f in json.loads((snap / "fetch.json").read_text())}
+        self.points, self.original_urls = [], {}
+        for i, p in enumerate(json.loads((snap / "dcl/revocation_points.json").read_text())):
+            f = fetch.get(p["dataURL"], {})
+            path = f"/replay/{i}.crl"
+            body = (snap / "crl" / f"{f['sha256']}.crl").read_bytes() if f.get("status") == "ok" else None
+            self.served[path] = Served(path, body, 200 if body is not None else (f.get("http") or 404))
+            self.original_urls[path] = p["dataURL"]
+            self.points.append(dict(p, dataURL=path))
 
 
 class MockDcl:
@@ -150,7 +185,7 @@ class MockDcl:
 
                 if path == "/dcl/pki/revocation-points":
                     recs = mock.point_records()
-                    limit = int(q.get("pagination.limit", [DEFAULT_PAGE])[0])
+                    limit = int(q.get("pagination.limit", [w.page])[0])
                     start = int(base64.b64decode(q["pagination.key"][0]).decode()) if "pagination.key" in q else 0
                     page = recs[start:start + limit]
                     nxt = start + limit
@@ -168,13 +203,15 @@ class MockDcl:
 
                 if path == "/dcl/pki/root-certificates":
                     return self._json({"approvedRootCertificates": {"schemaVersion": 0, "certs": [
-                        {"subject": _b64name(c.subject), "subjectKeyId": colon_skid(k)} for k, c in w.approved.items()]}})
+                        {"subject": _b64name(c.subject), "subjectKeyId": colon_skid(k)}
+                        for k, c in w.approved.items() if k in w.roots]}})
 
                 def cert_entry(c, key):
+                    root = key in w.roots
                     return {"subject": _b64name(c.subject), "subjectKeyId": colon_skid(key), "certs": [{
                         "pemCert": pem(c), "serialNumber": str(c.serial_number), "issuer": _b64name(c.issuer),
-                        "authorityKeyId": colon_skid(key), "rootSubject": _b64name(c.subject),
-                        "rootSubjectKeyId": colon_skid(key), "isRoot": True, "owner": "harness",
+                        "authorityKeyId": colon_skid(key) if root else "", "rootSubject": _b64name(c.subject),
+                        "rootSubjectKeyId": colon_skid(key), "isRoot": root, "owner": "harness",
                         "subject": _b64name(c.subject), "subjectKeyId": colon_skid(key), "approvals": [],
                         "subjectAsText": c.subject.rfc4514_string(), "rejects": [], "vid": 0xFFF1,
                         "certificateType": 0, "schemaVersion": 0}], "schemaVersion": 0}
