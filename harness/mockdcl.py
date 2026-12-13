@@ -216,6 +216,16 @@ class MockDcl:
                         "subjectAsText": c.subject.rfc4514_string(), "rejects": [], "vid": 0xFFF1,
                         "certificateType": 0, "schemaVersion": 0}], "schemaVersion": 0}
 
+                if path in ("/dcl/pki/certificates", "/dcl/vendorinfo/vendors", "/dcl/compliance/compliance-info"):
+                    # list endpoints, used by revokecheck's own collector (monitor mode tests)
+                    if path == "/dcl/pki/certificates":
+                        items, key = [cert_entry(c, k) for k, c in w.approved.items()], "approvedCertificates"
+                    elif path == "/dcl/vendorinfo/vendors":
+                        items, key = [{"vendorID": 0xFFF1, "vendorName": "Harness Test Vendor"}], "vendorInfo"
+                    else:
+                        items, key = [], "complianceInfo"
+                    return self._json({key: items, "pagination": {"next_key": None, "total": str(len(items))}})
+
                 if path.startswith("/dcl/pki/certificates/"):
                     skid = path.rsplit("/", 1)[1].replace(":", "").upper()
                     c = w.approved.get(skid)

@@ -6,6 +6,9 @@
 #   ./pipeline_harness/revokecheck/run.sh ledger     snapshot the live DCL + every CRL (network,
 #                                                    read-only), audit it, replay it through the SDK
 #   ./pipeline_harness/revokecheck/run.sh replay DIR replay an existing snapshot, offline
+#   ./pipeline_harness/revokecheck/run.sh monitor DIR
+#                                                    add a timestamped snapshot to DIR, audit it,
+#                                                    and report history across all of DIR (cron)
 #
 # Stage 1 fetches the pinned implementations, stage 2 installs dependencies, stage 3 runs the
 # analysis, and results land in 4_analysis_output/revokecheck/last_run/ (gitignored).
@@ -52,6 +55,17 @@ case "$MODE" in
     SNAP="${2:?usage: run.sh replay <snapshot dir>}"
     python3 -m harness.replay "$SNAP" --out "4_analysis_output/revokecheck/last_run/replay" | tee "$OUT/replay.log"
     ;;
+  monitor)
+    DIR="${2:?usage: run.sh monitor <directory of snapshots>}"
+    mkdir -p "$DIR"
+    SNAP="$DIR/snap-$(date -u +%Y%m%dT%H%MZ)"
+    echo "==> Stage 2: snapshot into $SNAP (read-only)"
+    # REVOKECHECK_DCL overrides the observer URL (used to test this mode against the mock).
+    python3 -m revokecheck snapshot "$SNAP" ${REVOKECHECK_DCL:+--dcl "$REVOKECHECK_DCL"} > "$SNAP.log"
+    echo "==> Stage 3: audit + history across $(ls -d "$DIR"/snap-*/ | wc -l) snapshot(s)"
+    python3 -m revokecheck audit "$SNAP" > /dev/null
+    python3 -m revokecheck history "$DIR"/snap-*/ --out "$DIR" | tee "$OUT/history.md"
+    ;;
   *)
-    echo "unknown mode: $MODE (harness | ledger | replay DIR)"; exit 2 ;;
+    echo "unknown mode: $MODE (harness | ledger | replay DIR | monitor DIR)"; exit 2 ;;
 esac

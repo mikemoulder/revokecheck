@@ -29,7 +29,12 @@ From the repository root:
 ./pipeline_harness/revokecheck/run.sh                 # differential harness, about 80 s
 ./pipeline_harness/revokecheck/run.sh ledger          # live ledger: snapshot, audit, replay
 ./pipeline_harness/revokecheck/run.sh replay <dir>    # replay a saved snapshot offline
+./pipeline_harness/revokecheck/run.sh monitor <dir>   # add a snapshot to <dir>, audit, history
 ```
+
+`monitor` is meant for a scheduler, for example a daily cron entry. Over time it confirms
+persistent fetch failures and flags CRLs whose number or `thisUpdate` goes backwards, which
+a single snapshot cannot show.
 
 The default run fetches the pinned implementations, installs dependencies, runs the 32 self
 tests, and writes the matrix to `4_analysis_output/revokecheck/last_run/harness/matrix.md`.
