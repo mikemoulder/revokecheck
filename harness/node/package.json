@@ -1,0 +1,12 @@
+{
+  "name": "revokecheck-matterjs-adapter",
+  "private": true,
+  "type": "module",
+  "description": "Runs matter.js DclCertificateService against the RevokeCheck mock DCL",
+  "dependencies": {
+    "@matter/general": "0.18.1",
+    "@matter/protocol": "0.18.1",
+    "@matter/types": "0.18.1",
+    "@matter/model": "0.18.1"
+  }
+}
