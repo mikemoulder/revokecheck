@@ -60,3 +60,6 @@ Thumbs.db
 2_preprocess/revokecheck/.tmp/
 4_analysis_output/revokecheck/last_run/
 !4_analysis_output/revokecheck/example_run.log
+
+# default output folder of python3 -m harness.run
+/results/

@@ -13,12 +13,14 @@ Distributed Compliance Ledger (DCL) that commissioners must consult. RevokeCheck
 
 Built for the SafeIoT Hackathon 2026, Track 1 (IoT vulnerability detection).
 
-> Status: early development. Findings are under coordinated disclosure and are not
-> published here yet.
+> Disclosure: the SDK, matter.js and ledger findings were reported to the CSA, the affected
+> vendor and the matter.js maintainers on 2026-12-13. The tool and its synthetic test cases
+> are public; vendor names and vendor-specific ledger data are withheld until 2027-03-13.
 
 ## Quick start
 
 ```bash
+git clone https://github.com/mikemoulder/revokecheck && cd revokecheck
 ./pipeline_harness/revokecheck/run.sh          # differential harness, offline after fetch, ~80 s
 ./pipeline_harness/revokecheck/run.sh ledger   # snapshot + audit + replay of the live DCL
 ```
