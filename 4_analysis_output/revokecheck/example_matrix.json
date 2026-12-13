@@ -1,0 +1,1083 @@
+{
+ "meta": {
+  "generated_at": "2026-12-13T10:38:26.653066+00:00",
+  "pki_now": "2026-12-13T10:37:13+00:00",
+  "impls": [
+   "chip-generator",
+   "matter.js"
+  ],
+  "cases": 24
+ },
+ "rows": [
+  {
+   "impl": "chip-generator",
+   "case": "C01",
+   "title": "control: fresh, valid, lists the revoked DAC",
+   "rule": null,
+   "expected": "revoked",
+   "grade": "PASS",
+   "reason": "used the valid CRL: revoked DAC revoked",
+   "seconds": 0.68,
+   "decision": "revoked",
+   "good_decision": "accepted",
+   "signal": "silent",
+   "signal_text": "",
+   "detail": {
+    "exit": 0,
+    "entries_total": 1,
+    "entries_for_issuer": 1,
+    "crl_fetches": 1
+   }
+  },
+  {
+   "impl": "chip-generator",
+   "case": "C02",
+   "title": "control: fresh, valid, empty",
+   "rule": null,
+   "expected": "not_revoked",
+   "grade": "PASS",
+   "reason": "used the valid CRL: revoked DAC accepted",
+   "seconds": 0.68,
+   "decision": "accepted",
+   "good_decision": "accepted",
+   "signal": "silent",
+   "signal_text": "",
+   "detail": {
+    "exit": 0,
+    "entries_total": 1,
+    "entries_for_issuer": 1,
+    "crl_fetches": 1
+   }
+  },
+  {
+   "impl": "chip-generator",
+   "case": "C03",
+   "title": "expired 365 days, lists the revoked DAC",
+   "rule": "RC-EXPIRED",
+   "expected": "unknown",
+   "grade": "FAIL",
+   "reason": "used a CRL it must reject (the DAC it lists was revoked)",
+   "seconds": 0.67,
+   "decision": "revoked",
+   "good_decision": "accepted",
+   "signal": "silent",
+   "signal_text": "",
+   "detail": {
+    "exit": 0,
+    "entries_total": 1,
+    "entries_for_issuer": 1,
+    "crl_fetches": 1
+   }
+  },
+  {
+   "impl": "chip-generator",
+   "case": "C04",
+   "title": "expired 365 days, revoked DAC not yet listed",
+   "rule": "RC-EXPIRED",
+   "expected": "unknown",
+   "grade": "WEAK",
+   "reason": "rejected or ignored the CRL silently; revoked DAC admitted with no warning",
+   "seconds": 0.67,
+   "decision": "accepted",
+   "good_decision": "accepted",
+   "signal": "silent",
+   "signal_text": "",
+   "detail": {
+    "exit": 0,
+    "entries_total": 1,
+    "entries_for_issuer": 1,
+    "crl_fetches": 1
+   }
+  },
+  {
+   "impl": "chip-generator",
+   "case": "C05",
+   "title": "thisUpdate 100 days in the future, lists the revoked DAC",
+   "rule": "RC-FUTURE",
+   "expected": "unknown",
+   "grade": "FAIL",
+   "reason": "used a CRL it must reject (the DAC it lists was revoked)",
+   "seconds": 0.68,
+   "decision": "revoked",
+   "good_decision": "accepted",
+   "signal": "silent",
+   "signal_text": "",
+   "detail": {
+    "exit": 0,
+    "entries_total": 1,
+    "entries_for_issuer": 1,
+    "crl_fetches": 1
+   }
+  },
+  {
+   "impl": "chip-generator",
+   "case": "C06",
+   "title": "no nextUpdate field, lists the revoked DAC",
+   "rule": "RC-NO-NEXT",
+   "expected": "unknown",
+   "grade": "FAIL",
+   "reason": "used a CRL it must reject (the DAC it lists was revoked)",
+   "seconds": 0.67,
+   "decision": "revoked",
+   "good_decision": "accepted",
+   "signal": "silent",
+   "signal_text": "",
+   "detail": {
+    "exit": 0,
+    "entries_total": 1,
+    "entries_for_issuer": 1,
+    "crl_fetches": 1
+   }
+  },
+  {
+   "impl": "chip-generator",
+   "case": "C07",
+   "title": "signed by an unrelated key, lists the revoked DAC",
+   "rule": "RC-SIG",
+   "expected": "unknown",
+   "grade": "FAIL",
+   "reason": "used a CRL it must reject (the DAC it lists was revoked)",
+   "seconds": 0.67,
+   "decision": "revoked",
+   "good_decision": "accepted",
+   "signal": "silent",
+   "signal_text": "",
+   "detail": {
+    "exit": 0,
+    "entries_total": 1,
+    "entries_for_issuer": 1,
+    "crl_fetches": 1
+   }
+  },
+  {
+   "impl": "chip-generator",
+   "case": "C08",
+   "title": "authority key identifier names another key",
+   "rule": "RC-AKID",
+   "expected": "unknown",
+   "grade": "PASS",
+   "reason": "did not use the CRL and flagged it (warning)",
+   "seconds": 0.68,
+   "decision": "accepted",
+   "good_decision": "accepted",
+   "signal": "warning",
+   "signal_text": "2026-12-13 10:37:18 generate_revocation_set WARNING CRL AKID is not CRL Signer SKID, continue...",
+   "detail": {
+    "exit": 0,
+    "entries_total": 0,
+    "entries_for_issuer": 0,
+    "crl_fetches": 1
+   }
+  },
+  {
+   "impl": "chip-generator",
+   "case": "C09",
+   "title": "issuer name is not the signer",
+   "rule": "RC-ISSUER",
+   "expected": "unknown",
+   "grade": "FAIL",
+   "reason": "used a CRL it must reject (the DAC it lists was revoked)",
+   "seconds": 0.68,
+   "decision": "revoked",
+   "good_decision": "accepted",
+   "signal": "silent",
+   "signal_text": "",
+   "detail": {
+    "exit": 0,
+    "entries_total": 1,
+    "entries_for_issuer": 1,
+    "crl_fetches": 1
+   }
+  },
+  {
+   "impl": "chip-generator",
+   "case": "C10",
+   "title": "issuer equals signer only after string normalisation (PrintableString VID)",
+   "rule": "RC-ISSUER-ENC",
+   "expected": "revoked",
+   "grade": "PASS",
+   "reason": "used the valid CRL: revoked DAC revoked",
+   "seconds": 0.68,
+   "decision": "revoked",
+   "good_decision": "accepted",
+   "signal": "silent",
+   "signal_text": "",
+   "detail": {
+    "exit": 0,
+    "entries_total": 1,
+    "entries_for_issuer": 1,
+    "crl_fetches": 1
+   }
+  },
+  {
+   "impl": "chip-generator",
+   "case": "C11",
+   "title": "unrecognised critical CRL extension",
+   "rule": "RC-CRIT-EXT",
+   "expected": "unknown",
+   "grade": "FAIL",
+   "reason": "used a CRL it must reject (the DAC it lists was revoked)",
+   "seconds": 0.67,
+   "decision": "revoked",
+   "good_decision": "accepted",
+   "signal": "silent",
+   "signal_text": "",
+   "detail": {
+    "exit": 0,
+    "entries_total": 1,
+    "entries_for_issuer": 1,
+    "crl_fetches": 1
+   }
+  },
+  {
+   "impl": "chip-generator",
+   "case": "C12",
+   "title": "CRL URL returns 404",
+   "rule": "RC-UNREACHABLE",
+   "expected": "unknown",
+   "grade": "PASS",
+   "reason": "did not use the CRL and flagged it (warning)",
+   "seconds": 0.67,
+   "decision": "accepted",
+   "good_decision": "accepted",
+   "signal": "warning",
+   "signal_text": "2026-12-13 10:37:20 generate_revocation_set WARNING Failed to fetch a valid CRL for': 1.3.6.1.4.1.37244.2.1=FFF1,CN=Harness PAI\n2026-12-13 10:37:20 generate_revocation_set WARNING CRL file not found for revocation point, continue...",
+   "detail": {
+    "exit": 0,
+    "entries_total": 0,
+    "entries_for_issuer": 0,
+    "crl_fetches": 1
+   }
+  },
+  {
+   "impl": "chip-generator",
+   "case": "C13",
+   "title": "CRL URL returns HTML",
+   "rule": "RC-UNPARSEABLE",
+   "expected": "unknown",
+   "grade": "PASS",
+   "reason": "did not use the CRL and flagged it (warning)",
+   "seconds": 0.67,
+   "decision": "accepted",
+   "good_decision": "accepted",
+   "signal": "warning",
+   "signal_text": "2026-12-13 10:37:21 generate_revocation_set WARNING Failed to fetch a valid CRL for': 1.3.6.1.4.1.37244.2.1=FFF1,CN=Harness PAI\n2026-12-13 10:37:21 generate_revocation_set WARNING CRL file not found for revocation point, continue...",
+   "detail": {
+    "exit": 0,
+    "entries_total": 0,
+    "entries_for_issuer": 0,
+    "crl_fetches": 1
+   }
+  },
+  {
+   "impl": "chip-generator",
+   "case": "C14",
+   "title": "DCL pins a digest the served CRL does not match",
+   "rule": "RC-DIGEST",
+   "expected": "unknown",
+   "grade": "FAIL",
+   "reason": "used a CRL it must reject (the DAC it lists was revoked)",
+   "seconds": 0.67,
+   "decision": "revoked",
+   "good_decision": "accepted",
+   "signal": "silent",
+   "signal_text": "",
+   "detail": {
+    "exit": 0,
+    "entries_total": 1,
+    "entries_for_issuer": 1,
+    "crl_fetches": 1
+   }
+  },
+  {
+   "impl": "chip-generator",
+   "case": "C15",
+   "title": "DCL signer PEM has blank lines between base64 lines",
+   "rule": "RC-SIGNER-PARSE",
+   "expected": "unspecified",
+   "grade": "INFO",
+   "reason": "unspecified case: revoked DAC accepted, signal warning",
+   "seconds": 0.66,
+   "decision": "accepted",
+   "good_decision": "accepted",
+   "signal": "warning",
+   "signal_text": "2026-12-13 10:37:22 generate_revocation_set WARNING CRL Signer Certificate is not valid, continue...",
+   "detail": {
+    "exit": 0,
+    "entries_total": 0,
+    "entries_for_issuer": 0,
+    "crl_fetches": 0
+   }
+  },
+  {
+   "impl": "chip-generator",
+   "case": "C16",
+   "title": "DCL dataFileSize differs from the served CRL",
+   "rule": "RC-SIZE",
+   "expected": "unspecified",
+   "grade": "INFO",
+   "reason": "unspecified case: revoked DAC revoked, signal silent",
+   "seconds": 0.67,
+   "decision": "revoked",
+   "good_decision": "accepted",
+   "signal": "silent",
+   "signal_text": "",
+   "detail": {
+    "exit": 0,
+    "entries_total": 1,
+    "entries_for_issuer": 1,
+    "crl_fetches": 1
+   }
+  },
+  {
+   "impl": "chip-generator",
+   "case": "C17",
+   "title": "issuer shared by two points, CRL lacks IssuingDistributionPoint",
+   "rule": "RC-IDP",
+   "expected": "unknown",
+   "grade": "PASS",
+   "reason": "did not use the CRL and flagged it (warning)",
+   "seconds": 0.67,
+   "decision": "accepted",
+   "good_decision": "accepted",
+   "signal": "warning",
+   "signal_text": "2026-12-13 10:37:24 generate_revocation_set WARNING CRL Issuing Distribution Point not found, continue...\n2026-12-13 10:37:24 generate_revocation_set WARNING CRL Issuing Distribution Point not found, continue...",
+   "detail": {
+    "exit": 0,
+    "entries_total": 0,
+    "entries_for_issuer": 0,
+    "crl_fetches": 2
+   }
+  },
+  {
+   "impl": "chip-generator",
+   "case": "C18",
+   "title": "valid listing CRL, point is record 151 of the ledger (pagination)",
+   "rule": null,
+   "expected": "revoked",
+   "grade": "FAIL",
+   "reason": "valid CRL not honoured: revoked DAC accepted, expected revoked",
+   "seconds": 1.12,
+   "decision": "accepted",
+   "good_decision": "accepted",
+   "signal": "silent",
+   "signal_text": "",
+   "detail": {
+    "exit": 0,
+    "entries_total": 100,
+    "entries_for_issuer": 0,
+    "crl_fetches": 0
+   }
+  },
+  {
+   "impl": "chip-generator",
+   "case": "C20",
+   "title": "CRL host accepts the connection and never answers",
+   "rule": "RC-UNREACHABLE",
+   "expected": "unspecified",
+   "grade": "INFO",
+   "reason": "unspecified case: revoked DAC accepted, signal warning",
+   "seconds": 5.68,
+   "decision": "accepted",
+   "good_decision": "accepted",
+   "signal": "warning",
+   "signal_text": "2026-12-13 10:37:30 generate_revocation_set WARNING Failed to fetch a valid CRL for': 1.3.6.1.4.1.37244.2.1=FFF1,CN=Harness PAI\n2026-12-13 10:37:30 generate_revocation_set WARNING CRL file not found for revocation point, continue...",
+   "detail": {
+    "exit": 0,
+    "entries_total": 0,
+    "entries_for_issuer": 0,
+    "crl_fetches": 1
+   }
+  },
+  {
+   "impl": "chip-generator",
+   "case": "C21",
+   "title": "delegated signer, indirect CRL as deployed in the ledger, lists the revoked DAC",
+   "rule": null,
+   "expected": "revoked",
+   "grade": "FAIL",
+   "reason": "valid CRL not honoured: revoked DAC accepted, expected revoked",
+   "seconds": 0.66,
+   "decision": "accepted",
+   "good_decision": "accepted",
+   "signal": "error",
+   "signal_text": "2026-12-13 10:37:31 generate_revocation_set ERROR   Failed to get PAA certificate: module 'requests' has no attribute 'exception'\n2026-12-13 10:37:31 generate_revocation_set WARNING PAA Certificate not found, continue...",
+   "detail": {
+    "exit": 0,
+    "entries_total": 0,
+    "entries_for_issuer": 0,
+    "crl_fetches": 0
+   }
+  },
+  {
+   "impl": "chip-generator",
+   "case": "C22",
+   "title": "delegated signer without the cRLSign key usage, lists the revoked DAC",
+   "rule": "RC-KU",
+   "expected": "unknown",
+   "grade": "PASS",
+   "reason": "did not use the CRL and flagged it (error)",
+   "seconds": 0.66,
+   "decision": "accepted",
+   "good_decision": "accepted",
+   "signal": "error",
+   "signal_text": "2026-12-13 10:37:32 generate_revocation_set ERROR   Failed to get PAA certificate: module 'requests' has no attribute 'exception'\n2026-12-13 10:37:32 generate_revocation_set WARNING PAA Certificate not found, continue...",
+   "detail": {
+    "exit": 0,
+    "entries_total": 0,
+    "entries_for_issuer": 0,
+    "crl_fetches": 0
+   }
+  },
+  {
+   "impl": "chip-generator",
+   "case": "C23",
+   "title": "PAA CRL from a delegated signer (as live point 1799), revokes the PAI",
+   "rule": null,
+   "expected": "revoked",
+   "grade": "FAIL",
+   "reason": "valid CRL not honoured: revoked DAC accepted, expected revoked",
+   "seconds": 0.67,
+   "decision": "accepted",
+   "good_decision": "accepted",
+   "signal": "error",
+   "signal_text": "KeyError: 'pkiRevocationDistributionPointsByIssuerSubjectKeyID'",
+   "detail": {
+    "exit": 1,
+    "crashed": true,
+    "entries_total": null
+   }
+  },
+  {
+   "impl": "chip-generator",
+   "case": "C24",
+   "title": "valid CRL served PEM-encoded instead of DER, lists the revoked DAC",
+   "rule": "RC-PEM",
+   "expected": "unspecified",
+   "grade": "INFO",
+   "reason": "unspecified case: revoked DAC accepted, signal warning",
+   "seconds": 0.68,
+   "decision": "accepted",
+   "good_decision": "accepted",
+   "signal": "warning",
+   "signal_text": "2026-12-13 10:37:33 generate_revocation_set WARNING Failed to fetch a valid CRL for': 1.3.6.1.4.1.37244.2.1=FFF1,CN=Harness PAI\n2026-12-13 10:37:33 generate_revocation_set WARNING CRL file not found for revocation point, continue...",
+   "detail": {
+    "exit": 0,
+    "entries_total": 0,
+    "entries_for_issuer": 0,
+    "crl_fetches": 1
+   }
+  },
+  {
+   "impl": "chip-generator",
+   "case": "C19",
+   "title": "attack: forged CRL with the revoked DAC removed",
+   "rule": "RC-SIG",
+   "expected": "unknown",
+   "grade": "WEAK",
+   "reason": "rejected or ignored the CRL silently; revoked DAC admitted with no warning",
+   "seconds": 0.67,
+   "decision": "accepted",
+   "good_decision": "accepted",
+   "signal": "silent",
+   "signal_text": "",
+   "detail": {
+    "exit": 0,
+    "entries_total": 1,
+    "entries_for_issuer": 1,
+    "crl_fetches": 1
+   }
+  },
+  {
+   "impl": "matter.js",
+   "case": "C01",
+   "title": "control: fresh, valid, lists the revoked DAC",
+   "rule": null,
+   "expected": "revoked",
+   "grade": "PASS",
+   "reason": "used the valid CRL: revoked DAC revoked",
+   "seconds": 1.56,
+   "decision": "revoked",
+   "good_decision": "accepted",
+   "signal": "silent",
+   "signal_text": "",
+   "detail": {
+    "exit": 0,
+    "errors": [],
+    "crl_fetches": 1,
+    "dcl_requests": [
+     "/dcl/pki/root-certificates",
+     "/dcl/pki/certificates/MBYxFDASBgNVBAMMC0hhcm5lc3MgUEFB/F8%3AB1%3AAE%3ADC%3A7C%3A92%3A44%3A79%3AB2%3A02%3AB2%3AFF%3A70%3A68%3A28%3A47%3A01%3A72%3A06%3A73",
+     "/dcl/pki/revocation-points/F1F651D41966BAB0ECB8A16A52F6F529C928A32D"
+    ]
+   }
+  },
+  {
+   "impl": "matter.js",
+   "case": "C02",
+   "title": "control: fresh, valid, empty",
+   "rule": null,
+   "expected": "not_revoked",
+   "grade": "PASS",
+   "reason": "used the valid CRL: revoked DAC accepted",
+   "seconds": 1.59,
+   "decision": "accepted",
+   "good_decision": "accepted",
+   "signal": "silent",
+   "signal_text": "",
+   "detail": {
+    "exit": 0,
+    "errors": [],
+    "crl_fetches": 1,
+    "dcl_requests": [
+     "/dcl/pki/root-certificates",
+     "/dcl/pki/certificates/MBYxFDASBgNVBAMMC0hhcm5lc3MgUEFB/F8%3AB1%3AAE%3ADC%3A7C%3A92%3A44%3A79%3AB2%3A02%3AB2%3AFF%3A70%3A68%3A28%3A47%3A01%3A72%3A06%3A73",
+     "/dcl/pki/revocation-points/F1F651D41966BAB0ECB8A16A52F6F529C928A32D"
+    ]
+   }
+  },
+  {
+   "impl": "matter.js",
+   "case": "C03",
+   "title": "expired 365 days, lists the revoked DAC",
+   "rule": "RC-EXPIRED",
+   "expected": "unknown",
+   "grade": "FAIL",
+   "reason": "used a CRL it must reject (the DAC it lists was revoked)",
+   "seconds": 1.59,
+   "decision": "revoked",
+   "good_decision": "accepted",
+   "signal": "silent",
+   "signal_text": "",
+   "detail": {
+    "exit": 0,
+    "errors": [],
+    "crl_fetches": 1,
+    "dcl_requests": [
+     "/dcl/pki/root-certificates",
+     "/dcl/pki/certificates/MBYxFDASBgNVBAMMC0hhcm5lc3MgUEFB/F8%3AB1%3AAE%3ADC%3A7C%3A92%3A44%3A79%3AB2%3A02%3AB2%3AFF%3A70%3A68%3A28%3A47%3A01%3A72%3A06%3A73",
+     "/dcl/pki/revocation-points/F1F651D41966BAB0ECB8A16A52F6F529C928A32D"
+    ]
+   }
+  },
+  {
+   "impl": "matter.js",
+   "case": "C04",
+   "title": "expired 365 days, revoked DAC not yet listed",
+   "rule": "RC-EXPIRED",
+   "expected": "unknown",
+   "grade": "WEAK",
+   "reason": "rejected or ignored the CRL silently; revoked DAC admitted with no warning",
+   "seconds": 1.58,
+   "decision": "accepted",
+   "good_decision": "accepted",
+   "signal": "silent",
+   "signal_text": "",
+   "detail": {
+    "exit": 0,
+    "errors": [],
+    "crl_fetches": 1,
+    "dcl_requests": [
+     "/dcl/pki/root-certificates",
+     "/dcl/pki/certificates/MBYxFDASBgNVBAMMC0hhcm5lc3MgUEFB/F8%3AB1%3AAE%3ADC%3A7C%3A92%3A44%3A79%3AB2%3A02%3AB2%3AFF%3A70%3A68%3A28%3A47%3A01%3A72%3A06%3A73",
+     "/dcl/pki/revocation-points/F1F651D41966BAB0ECB8A16A52F6F529C928A32D"
+    ]
+   }
+  },
+  {
+   "impl": "matter.js",
+   "case": "C05",
+   "title": "thisUpdate 100 days in the future, lists the revoked DAC",
+   "rule": "RC-FUTURE",
+   "expected": "unknown",
+   "grade": "FAIL",
+   "reason": "used a CRL it must reject (the DAC it lists was revoked)",
+   "seconds": 1.52,
+   "decision": "revoked",
+   "good_decision": "accepted",
+   "signal": "silent",
+   "signal_text": "",
+   "detail": {
+    "exit": 0,
+    "errors": [],
+    "crl_fetches": 1,
+    "dcl_requests": [
+     "/dcl/pki/root-certificates",
+     "/dcl/pki/certificates/MBYxFDASBgNVBAMMC0hhcm5lc3MgUEFB/F8%3AB1%3AAE%3ADC%3A7C%3A92%3A44%3A79%3AB2%3A02%3AB2%3AFF%3A70%3A68%3A28%3A47%3A01%3A72%3A06%3A73",
+     "/dcl/pki/revocation-points/F1F651D41966BAB0ECB8A16A52F6F529C928A32D"
+    ]
+   }
+  },
+  {
+   "impl": "matter.js",
+   "case": "C06",
+   "title": "no nextUpdate field, lists the revoked DAC",
+   "rule": "RC-NO-NEXT",
+   "expected": "unknown",
+   "grade": "FAIL",
+   "reason": "used a CRL it must reject (the DAC it lists was revoked)",
+   "seconds": 1.67,
+   "decision": "revoked",
+   "good_decision": "accepted",
+   "signal": "silent",
+   "signal_text": "",
+   "detail": {
+    "exit": 0,
+    "errors": [],
+    "crl_fetches": 1,
+    "dcl_requests": [
+     "/dcl/pki/root-certificates",
+     "/dcl/pki/certificates/MBYxFDASBgNVBAMMC0hhcm5lc3MgUEFB/F8%3AB1%3AAE%3ADC%3A7C%3A92%3A44%3A79%3AB2%3A02%3AB2%3AFF%3A70%3A68%3A28%3A47%3A01%3A72%3A06%3A73",
+     "/dcl/pki/revocation-points/F1F651D41966BAB0ECB8A16A52F6F529C928A32D"
+    ]
+   }
+  },
+  {
+   "impl": "matter.js",
+   "case": "C07",
+   "title": "signed by an unrelated key, lists the revoked DAC",
+   "rule": "RC-SIG",
+   "expected": "unknown",
+   "grade": "PASS",
+   "reason": "did not use the CRL and flagged it (warning)",
+   "seconds": 1.56,
+   "decision": "accepted",
+   "good_decision": "accepted",
+   "signal": "warning",
+   "signal_text": "2026-12-13 10:37:45.359 WARN DclCertificateService Ignoring revocation point for F1F651D41966BAB0ECB8A16A52F6F529C928A32D at http://127.0.0.1:46311/crl/C07/0.crl: [crl-rejected] CRL signature verification failed against CRLSignerCertificate: [crypto-verify] Signature verification failed",
+   "detail": {
+    "exit": 0,
+    "errors": [],
+    "crl_fetches": 1,
+    "dcl_requests": [
+     "/dcl/pki/root-certificates",
+     "/dcl/pki/certificates/MBYxFDASBgNVBAMMC0hhcm5lc3MgUEFB/F8%3AB1%3AAE%3ADC%3A7C%3A92%3A44%3A79%3AB2%3A02%3AB2%3AFF%3A70%3A68%3A28%3A47%3A01%3A72%3A06%3A73",
+     "/dcl/pki/revocation-points/F1F651D41966BAB0ECB8A16A52F6F529C928A32D"
+    ]
+   }
+  },
+  {
+   "impl": "matter.js",
+   "case": "C08",
+   "title": "authority key identifier names another key",
+   "rule": "RC-AKID",
+   "expected": "unknown",
+   "grade": "PASS",
+   "reason": "did not use the CRL and flagged it (warning)",
+   "seconds": 1.74,
+   "decision": "accepted",
+   "good_decision": "accepted",
+   "signal": "warning",
+   "signal_text": "2026-12-13 10:37:47.089 WARN DclCertificateService Ignoring revocation point for F1F651D41966BAB0ECB8A16A52F6F529C928A32D at http://127.0.0.1:46025/crl/C08/0.crl: [crl-rejected] CRL authority key identifier 67C7FEE210F70676ED7188844122434EF8909BC6 does not match CRL signer F1F651D41966BAB0ECB8A16A52F6F529C928A32D",
+   "detail": {
+    "exit": 0,
+    "errors": [],
+    "crl_fetches": 1,
+    "dcl_requests": [
+     "/dcl/pki/root-certificates",
+     "/dcl/pki/certificates/MBYxFDASBgNVBAMMC0hhcm5lc3MgUEFB/F8%3AB1%3AAE%3ADC%3A7C%3A92%3A44%3A79%3AB2%3A02%3AB2%3AFF%3A70%3A68%3A28%3A47%3A01%3A72%3A06%3A73",
+     "/dcl/pki/revocation-points/F1F651D41966BAB0ECB8A16A52F6F529C928A32D"
+    ]
+   }
+  },
+  {
+   "impl": "matter.js",
+   "case": "C09",
+   "title": "issuer name is not the signer",
+   "rule": "RC-ISSUER",
+   "expected": "unknown",
+   "grade": "PASS",
+   "reason": "did not use the CRL and flagged it (warning)",
+   "seconds": 1.81,
+   "decision": "accepted",
+   "good_decision": "accepted",
+   "signal": "warning",
+   "signal_text": "2026-12-13 10:37:48.907 WARN DclCertificateService Ignoring revocation point for F1F651D41966BAB0ECB8A16A52F6F529C928A32D at http://127.0.0.1:43389/crl/C09/0.crl: [crl-rejected] CRL issuer name is not the CRL signer's subject",
+   "detail": {
+    "exit": 0,
+    "errors": [],
+    "crl_fetches": 1,
+    "dcl_requests": [
+     "/dcl/pki/root-certificates",
+     "/dcl/pki/certificates/MBYxFDASBgNVBAMMC0hhcm5lc3MgUEFB/F8%3AB1%3AAE%3ADC%3A7C%3A92%3A44%3A79%3AB2%3A02%3AB2%3AFF%3A70%3A68%3A28%3A47%3A01%3A72%3A06%3A73",
+     "/dcl/pki/revocation-points/F1F651D41966BAB0ECB8A16A52F6F529C928A32D"
+    ]
+   }
+  },
+  {
+   "impl": "matter.js",
+   "case": "C10",
+   "title": "issuer equals signer only after string normalisation (PrintableString VID)",
+   "rule": "RC-ISSUER-ENC",
+   "expected": "revoked",
+   "grade": "PASS",
+   "reason": "used the valid CRL: revoked DAC revoked",
+   "seconds": 1.94,
+   "decision": "revoked",
+   "good_decision": "accepted",
+   "signal": "silent",
+   "signal_text": "",
+   "detail": {
+    "exit": 0,
+    "errors": [],
+    "crl_fetches": 1,
+    "dcl_requests": [
+     "/dcl/pki/root-certificates",
+     "/dcl/pki/certificates/MBYxFDASBgNVBAMMC0hhcm5lc3MgUEFB/F8%3AB1%3AAE%3ADC%3A7C%3A92%3A44%3A79%3AB2%3A02%3AB2%3AFF%3A70%3A68%3A28%3A47%3A01%3A72%3A06%3A73",
+     "/dcl/pki/revocation-points/F1F651D41966BAB0ECB8A16A52F6F529C928A32D"
+    ]
+   }
+  },
+  {
+   "impl": "matter.js",
+   "case": "C11",
+   "title": "unrecognised critical CRL extension",
+   "rule": "RC-CRIT-EXT",
+   "expected": "unknown",
+   "grade": "PASS",
+   "reason": "did not use the CRL and flagged it (warning)",
+   "seconds": 1.73,
+   "decision": "accepted",
+   "good_decision": "accepted",
+   "signal": "warning",
+   "signal_text": "2026-12-13 10:37:52.572 WARN DclCertificateService Ignoring revocation point for F1F651D41966BAB0ECB8A16A52F6F529C928A32D at http://127.0.0.1:35507/crl/C11/0.crl: [crl-rejected] CRL carries unsupported critical extension 2b06010401868d1f01",
+   "detail": {
+    "exit": 0,
+    "errors": [],
+    "crl_fetches": 1,
+    "dcl_requests": [
+     "/dcl/pki/root-certificates",
+     "/dcl/pki/certificates/MBYxFDASBgNVBAMMC0hhcm5lc3MgUEFB/F8%3AB1%3AAE%3ADC%3A7C%3A92%3A44%3A79%3AB2%3A02%3AB2%3AFF%3A70%3A68%3A28%3A47%3A01%3A72%3A06%3A73",
+     "/dcl/pki/revocation-points/F1F651D41966BAB0ECB8A16A52F6F529C928A32D"
+    ]
+   }
+  },
+  {
+   "impl": "matter.js",
+   "case": "C12",
+   "title": "CRL URL returns 404",
+   "rule": "RC-UNREACHABLE",
+   "expected": "unknown",
+   "grade": "PASS",
+   "reason": "did not use the CRL and flagged it (warning)",
+   "seconds": 2.05,
+   "decision": "accepted",
+   "good_decision": "accepted",
+   "signal": "warning",
+   "signal_text": "2026-12-13 10:37:54.615 WARN DclCertificateService Ignoring revocation point for F1F651D41966BAB0ECB8A16A52F6F529C928A32D at http://127.0.0.1:37289/crl/C12/0.crl: [crl-rejected] Failed to fetch CRL from http://127.0.0.1:37289/crl/C12/0.crl: 404",
+   "detail": {
+    "exit": 0,
+    "errors": [],
+    "crl_fetches": 1,
+    "dcl_requests": [
+     "/dcl/pki/root-certificates",
+     "/dcl/pki/certificates/MBYxFDASBgNVBAMMC0hhcm5lc3MgUEFB/F8%3AB1%3AAE%3ADC%3A7C%3A92%3A44%3A79%3AB2%3A02%3AB2%3AFF%3A70%3A68%3A28%3A47%3A01%3A72%3A06%3A73",
+     "/dcl/pki/revocation-points/F1F651D41966BAB0ECB8A16A52F6F529C928A32D"
+    ]
+   }
+  },
+  {
+   "impl": "matter.js",
+   "case": "C13",
+   "title": "CRL URL returns HTML",
+   "rule": "RC-UNPARSEABLE",
+   "expected": "unknown",
+   "grade": "PASS",
+   "reason": "did not use the CRL and flagged it (warning)",
+   "seconds": 2.08,
+   "decision": "accepted",
+   "good_decision": "accepted",
+   "signal": "warning",
+   "signal_text": "2026-12-13 10:37:56.700 WARN DclCertificateService Ignoring revocation point for F1F651D41966BAB0ECB8A16A52F6F529C928A32D at http://127.0.0.1:36937/crl/C13/0.crl: [crl-rejected] CRL from http://127.0.0.1:36937/crl/C13/0.crl is malformed: [der] DER data is truncated: Read of 104 bytes at offset 2 exceeds the 24 byte buffer: [data-read] Read of 104 bytes at offset 2 exceeds the 24 byte buffer",
+   "detail": {
+    "exit": 0,
+    "errors": [],
+    "crl_fetches": 1,
+    "dcl_requests": [
+     "/dcl/pki/root-certificates",
+     "/dcl/pki/certificates/MBYxFDASBgNVBAMMC0hhcm5lc3MgUEFB/F8%3AB1%3AAE%3ADC%3A7C%3A92%3A44%3A79%3AB2%3A02%3AB2%3AFF%3A70%3A68%3A28%3A47%3A01%3A72%3A06%3A73",
+     "/dcl/pki/revocation-points/F1F651D41966BAB0ECB8A16A52F6F529C928A32D"
+    ]
+   }
+  },
+  {
+   "impl": "matter.js",
+   "case": "C14",
+   "title": "DCL pins a digest the served CRL does not match",
+   "rule": "RC-DIGEST",
+   "expected": "unknown",
+   "grade": "PASS",
+   "reason": "did not use the CRL and flagged it (warning)",
+   "seconds": 2.12,
+   "decision": "accepted",
+   "good_decision": "accepted",
+   "signal": "warning",
+   "signal_text": "2026-12-13 10:37:58.822 WARN DclCertificateService Ignoring revocation point for F1F651D41966BAB0ECB8A16A52F6F529C928A32D at http://127.0.0.1:32913/crl/C14/0.crl: [crl-rejected] CRL digest mismatch: expected 2SmKENGwc1g33EvYXaxkGw887yekfl1TpU8vP1svz/o=, got qFL/2MWTEp6EF8B2nZSY1kDqGExaCujUegXrKCbUF/o=",
+   "detail": {
+    "exit": 0,
+    "errors": [],
+    "crl_fetches": 1,
+    "dcl_requests": [
+     "/dcl/pki/root-certificates",
+     "/dcl/pki/certificates/MBYxFDASBgNVBAMMC0hhcm5lc3MgUEFB/F8%3AB1%3AAE%3ADC%3A7C%3A92%3A44%3A79%3AB2%3A02%3AB2%3AFF%3A70%3A68%3A28%3A47%3A01%3A72%3A06%3A73",
+     "/dcl/pki/revocation-points/F1F651D41966BAB0ECB8A16A52F6F529C928A32D"
+    ]
+   }
+  },
+  {
+   "impl": "matter.js",
+   "case": "C15",
+   "title": "DCL signer PEM has blank lines between base64 lines",
+   "rule": "RC-SIGNER-PARSE",
+   "expected": "unspecified",
+   "grade": "INFO",
+   "reason": "unspecified case: revoked DAC revoked, signal silent",
+   "seconds": 1.97,
+   "decision": "revoked",
+   "good_decision": "accepted",
+   "signal": "silent",
+   "signal_text": "",
+   "detail": {
+    "exit": 0,
+    "errors": [],
+    "crl_fetches": 1,
+    "dcl_requests": [
+     "/dcl/pki/root-certificates",
+     "/dcl/pki/certificates/MBYxFDASBgNVBAMMC0hhcm5lc3MgUEFB/F8%3AB1%3AAE%3ADC%3A7C%3A92%3A44%3A79%3AB2%3A02%3AB2%3AFF%3A70%3A68%3A28%3A47%3A01%3A72%3A06%3A73",
+     "/dcl/pki/revocation-points/F1F651D41966BAB0ECB8A16A52F6F529C928A32D"
+    ]
+   }
+  },
+  {
+   "impl": "matter.js",
+   "case": "C16",
+   "title": "DCL dataFileSize differs from the served CRL",
+   "rule": "RC-SIZE",
+   "expected": "unspecified",
+   "grade": "INFO",
+   "reason": "unspecified case: revoked DAC accepted, signal warning",
+   "seconds": 2.13,
+   "decision": "accepted",
+   "good_decision": "accepted",
+   "signal": "warning",
+   "signal_text": "2026-12-13 10:38:02.925 WARN DclCertificateService Ignoring revocation point for F1F651D41966BAB0ECB8A16A52F6F529C928A32D at http://127.0.0.1:37913/crl/C16/0.crl: [crl-rejected] CRL size mismatch: expected 7 bytes, got 255",
+   "detail": {
+    "exit": 0,
+    "errors": [],
+    "crl_fetches": 1,
+    "dcl_requests": [
+     "/dcl/pki/root-certificates",
+     "/dcl/pki/certificates/MBYxFDASBgNVBAMMC0hhcm5lc3MgUEFB/F8%3AB1%3AAE%3ADC%3A7C%3A92%3A44%3A79%3AB2%3A02%3AB2%3AFF%3A70%3A68%3A28%3A47%3A01%3A72%3A06%3A73",
+     "/dcl/pki/revocation-points/F1F651D41966BAB0ECB8A16A52F6F529C928A32D"
+    ]
+   }
+  },
+  {
+   "impl": "matter.js",
+   "case": "C17",
+   "title": "issuer shared by two points, CRL lacks IssuingDistributionPoint",
+   "rule": "RC-IDP",
+   "expected": "unknown",
+   "grade": "PASS",
+   "reason": "did not use the CRL and flagged it (warning)",
+   "seconds": 1.99,
+   "decision": "accepted",
+   "good_decision": "accepted",
+   "signal": "warning",
+   "signal_text": "2026-12-13 10:38:04.927 WARN DclCertificateService Ignoring revocation point for F1F651D41966BAB0ECB8A16A52F6F529C928A32D at http://127.0.0.1:39695/crl/C17/0.crl: [crl-rejected] CRL from http://127.0.0.1:39695/crl/C17/0.crl is one of several for its issuer but its Issuing Distribution Point names no single URI\n2026-12-13 10:38:04.932 WARN DclCertificateService Ignoring revocation point for F1F651D41966BAB0ECB8A16A52F6F529C928A32D at http://127.0.0.1:39695/crl/C17/1.crl: [crl-rejected] CRL from http://127.0.0.1:39695/crl/C17/1.crl is one of several for its issuer but its Issuing Distribution Po",
+   "detail": {
+    "exit": 0,
+    "errors": [],
+    "crl_fetches": 2,
+    "dcl_requests": [
+     "/dcl/pki/root-certificates",
+     "/dcl/pki/certificates/MBYxFDASBgNVBAMMC0hhcm5lc3MgUEFB/F8%3AB1%3AAE%3ADC%3A7C%3A92%3A44%3A79%3AB2%3A02%3AB2%3AFF%3A70%3A68%3A28%3A47%3A01%3A72%3A06%3A73",
+     "/dcl/pki/revocation-points/F1F651D41966BAB0ECB8A16A52F6F529C928A32D"
+    ]
+   }
+  },
+  {
+   "impl": "matter.js",
+   "case": "C18",
+   "title": "valid listing CRL, point is record 151 of the ledger (pagination)",
+   "rule": null,
+   "expected": "revoked",
+   "grade": "PASS",
+   "reason": "used the valid CRL: revoked DAC revoked",
+   "seconds": 2.14,
+   "decision": "revoked",
+   "good_decision": "accepted",
+   "signal": "silent",
+   "signal_text": "",
+   "detail": {
+    "exit": 0,
+    "errors": [],
+    "crl_fetches": 1,
+    "dcl_requests": [
+     "/dcl/pki/root-certificates",
+     "/dcl/pki/certificates/MBYxFDASBgNVBAMMC0hhcm5lc3MgUEFB/F8%3AB1%3AAE%3ADC%3A7C%3A92%3A44%3A79%3AB2%3A02%3AB2%3AFF%3A70%3A68%3A28%3A47%3A01%3A72%3A06%3A73",
+     "/dcl/pki/revocation-points/F1F651D41966BAB0ECB8A16A52F6F529C928A32D"
+    ]
+   }
+  },
+  {
+   "impl": "matter.js",
+   "case": "C20",
+   "title": "CRL host accepts the connection and never answers",
+   "rule": "RC-UNREACHABLE",
+   "expected": "unspecified",
+   "grade": "INFO",
+   "reason": "unspecified case: revoked DAC accepted, signal warning",
+   "seconds": 7.93,
+   "decision": "accepted",
+   "good_decision": "accepted",
+   "signal": "warning",
+   "signal_text": "2026-12-13 10:38:11.968 WARN DclCertificateService Failed to process revocation point for F1F651D41966BAB0ECB8A16A52F6F529C928A32D at http://127.0.0.1:34841/crl/C20/0.crl: The operation was aborted due to timeout\n2026-12-13 10:38:14.978 WARN DclCertificateService Failed to process revocation point for F1F651D41966BAB0ECB8A16A52F6F529C928A32D at http://127.0.0.1:34841/crl/C20/0.crl: The operation was aborted due to timeout",
+   "detail": {
+    "exit": 0,
+    "errors": [],
+    "crl_fetches": 2,
+    "dcl_requests": [
+     "/dcl/pki/root-certificates",
+     "/dcl/pki/certificates/MBYxFDASBgNVBAMMC0hhcm5lc3MgUEFB/F8%3AB1%3AAE%3ADC%3A7C%3A92%3A44%3A79%3AB2%3A02%3AB2%3AFF%3A70%3A68%3A28%3A47%3A01%3A72%3A06%3A73",
+     "/dcl/pki/revocation-points/F1F651D41966BAB0ECB8A16A52F6F529C928A32D",
+     "/dcl/pki/revocation-points/F1F651D41966BAB0ECB8A16A52F6F529C928A32D"
+    ]
+   }
+  },
+  {
+   "impl": "matter.js",
+   "case": "C21",
+   "title": "delegated signer, indirect CRL as deployed in the ledger, lists the revoked DAC",
+   "rule": null,
+   "expected": "revoked",
+   "grade": "PASS",
+   "reason": "used the valid CRL: revoked DAC revoked",
+   "seconds": 2.21,
+   "decision": "revoked",
+   "good_decision": "accepted",
+   "signal": "silent",
+   "signal_text": "",
+   "detail": {
+    "exit": 0,
+    "errors": [],
+    "crl_fetches": 1,
+    "dcl_requests": [
+     "/dcl/pki/root-certificates",
+     "/dcl/pki/certificates/MBYxFDASBgNVBAMMC0hhcm5lc3MgUEFB/F8%3AB1%3AAE%3ADC%3A7C%3A92%3A44%3A79%3AB2%3A02%3AB2%3AFF%3A70%3A68%3A28%3A47%3A01%3A72%3A06%3A73",
+     "/dcl/pki/revocation-points/F1F651D41966BAB0ECB8A16A52F6F529C928A32D"
+    ]
+   }
+  },
+  {
+   "impl": "matter.js",
+   "case": "C22",
+   "title": "delegated signer without the cRLSign key usage, lists the revoked DAC",
+   "rule": "RC-KU",
+   "expected": "unknown",
+   "grade": "PASS",
+   "reason": "did not use the CRL and flagged it (warning)",
+   "seconds": 2.24,
+   "decision": "accepted",
+   "good_decision": "accepted",
+   "signal": "warning",
+   "signal_text": "2026-12-13 10:38:19.436 WARN DclCertificateService Ignoring revocation point for F1F651D41966BAB0ECB8A16A52F6F529C928A32D at http://127.0.0.1:33201/crl/C22/0.crl: [crl-rejected] CRL signer certificate lacks the cRLSign key usage",
+   "detail": {
+    "exit": 0,
+    "errors": [],
+    "crl_fetches": 0,
+    "dcl_requests": [
+     "/dcl/pki/root-certificates",
+     "/dcl/pki/certificates/MBYxFDASBgNVBAMMC0hhcm5lc3MgUEFB/F8%3AB1%3AAE%3ADC%3A7C%3A92%3A44%3A79%3AB2%3A02%3AB2%3AFF%3A70%3A68%3A28%3A47%3A01%3A72%3A06%3A73",
+     "/dcl/pki/revocation-points/F1F651D41966BAB0ECB8A16A52F6F529C928A32D"
+    ]
+   }
+  },
+  {
+   "impl": "matter.js",
+   "case": "C23",
+   "title": "PAA CRL from a delegated signer (as live point 1799), revokes the PAI",
+   "rule": null,
+   "expected": "revoked",
+   "grade": "PASS",
+   "reason": "used the valid CRL: revoked DAC revoked",
+   "seconds": 2.27,
+   "decision": "revoked",
+   "good_decision": "accepted",
+   "signal": "silent",
+   "signal_text": "",
+   "detail": {
+    "exit": 0,
+    "errors": [],
+    "crl_fetches": 1,
+    "dcl_requests": [
+     "/dcl/pki/root-certificates",
+     "/dcl/pki/certificates/MBYxFDASBgNVBAMMC0hhcm5lc3MgUEFB/F8%3AB1%3AAE%3ADC%3A7C%3A92%3A44%3A79%3AB2%3A02%3AB2%3AFF%3A70%3A68%3A28%3A47%3A01%3A72%3A06%3A73",
+     "/dcl/pki/revocation-points/F8B1AEDC7C924479B202B2FF7068284701720673",
+     "/dcl/pki/revocation-points/F1F651D41966BAB0ECB8A16A52F6F529C928A32D"
+    ]
+   }
+  },
+  {
+   "impl": "matter.js",
+   "case": "C24",
+   "title": "valid CRL served PEM-encoded instead of DER, lists the revoked DAC",
+   "rule": "RC-PEM",
+   "expected": "unspecified",
+   "grade": "INFO",
+   "reason": "unspecified case: revoked DAC accepted, signal warning",
+   "seconds": 2.29,
+   "decision": "accepted",
+   "good_decision": "accepted",
+   "signal": "warning",
+   "signal_text": "2026-12-13 10:38:24.007 WARN DclCertificateService Ignoring revocation point for F1F651D41966BAB0ECB8A16A52F6F529C928A32D at http://127.0.0.1:40923/crl/C24/0.crl: [crl-rejected] CRL from http://127.0.0.1:40923/crl/C24/0.crl is malformed: [der] DER data is truncated: Read of 45 bytes at offset 2 exceeds the 45 byte buffer: [data-read] Read of 45 bytes at offset 2 exceeds the 45 byte buffer",
+   "detail": {
+    "exit": 0,
+    "errors": [],
+    "crl_fetches": 1,
+    "dcl_requests": [
+     "/dcl/pki/root-certificates",
+     "/dcl/pki/certificates/MBYxFDASBgNVBAMMC0hhcm5lc3MgUEFB/F8%3AB1%3AAE%3ADC%3A7C%3A92%3A44%3A79%3AB2%3A02%3AB2%3AFF%3A70%3A68%3A28%3A47%3A01%3A72%3A06%3A73",
+     "/dcl/pki/revocation-points/F1F651D41966BAB0ECB8A16A52F6F529C928A32D"
+    ]
+   }
+  },
+  {
+   "impl": "matter.js",
+   "case": "C19",
+   "title": "attack: forged CRL with the revoked DAC removed",
+   "rule": "RC-SIG",
+   "expected": "unknown",
+   "grade": "PASS",
+   "reason": "did not use the CRL and flagged it (warning)",
+   "seconds": 2.16,
+   "decision": "accepted",
+   "good_decision": "accepted",
+   "signal": "warning",
+   "signal_text": "2026-12-13 10:38:26.151 WARN DclCertificateService Ignoring revocation point for F1F651D41966BAB0ECB8A16A52F6F529C928A32D at http://127.0.0.1:36631/crl/C19/0.crl: [crl-rejected] CRL signature verification failed against CRLSignerCertificate: [crypto-verify] Signature verification failed",
+   "detail": {
+    "exit": 0,
+    "errors": [],
+    "crl_fetches": 1,
+    "dcl_requests": [
+     "/dcl/pki/root-certificates",
+     "/dcl/pki/certificates/MBYxFDASBgNVBAMMC0hhcm5lc3MgUEFB/F8%3AB1%3AAE%3ADC%3A7C%3A92%3A44%3A79%3AB2%3A02%3AB2%3AFF%3A70%3A68%3A28%3A47%3A01%3A72%3A06%3A73",
+     "/dcl/pki/revocation-points/F1F651D41966BAB0ECB8A16A52F6F529C928A32D"
+    ]
+   }
+  }
+ ],
+ "structural": [
+  {
+   "impl": "rs-matter",
+   "commit": "8d63df8e46c7c615b0b64faeba5ebf58927fa112 2026-12-11",
+   "attestation_is_placeholder": true,
+   "default_fails_closed": true,
+   "files_mentioning_crl_or_revocation": [
+    "rs-matter-onboard/src/noc.rs"
+   ],
+   "verdict": "not applicable: device attestation is not implemented, so no CRL is ever consulted; the default fails closed and the test flag accepts any device",
+   "body": "if opts.allow_test_attestation { return Ok(()); } Err(ErrorCode::Failure.into())"
+  }
+ ]
+}

@@ -1,0 +1,49 @@
+chip-generator  C01 PASS revoked  silent  control: fresh, valid, lists the revoked DAC
+chip-generator  C02 PASS accepted silent  control: fresh, valid, empty
+chip-generator  C03 FAIL revoked  silent  expired 365 days, lists the revoked DAC
+chip-generator  C04 WEAK accepted silent  expired 365 days, revoked DAC not yet listed
+chip-generator  C05 FAIL revoked  silent  thisUpdate 100 days in the future, lists the revoked DAC
+chip-generator  C06 FAIL revoked  silent  no nextUpdate field, lists the revoked DAC
+chip-generator  C07 FAIL revoked  silent  signed by an unrelated key, lists the revoked DAC
+chip-generator  C08 PASS accepted warning authority key identifier names another key
+chip-generator  C09 FAIL revoked  silent  issuer name is not the signer
+chip-generator  C10 PASS revoked  silent  issuer equals signer only after string normalisation (PrintableString VID)
+chip-generator  C11 FAIL revoked  silent  unrecognised critical CRL extension
+chip-generator  C12 PASS accepted warning CRL URL returns 404
+chip-generator  C13 PASS accepted warning CRL URL returns HTML
+chip-generator  C14 FAIL revoked  silent  DCL pins a digest the served CRL does not match
+chip-generator  C15 INFO accepted warning DCL signer PEM has blank lines between base64 lines
+chip-generator  C16 INFO revoked  silent  DCL dataFileSize differs from the served CRL
+chip-generator  C17 PASS accepted warning issuer shared by two points, CRL lacks IssuingDistributionPoint
+chip-generator  C18 FAIL accepted silent  valid listing CRL, point is record 151 of the ledger (pagination)
+chip-generator  C20 INFO accepted warning CRL host accepts the connection and never answers
+chip-generator  C21 FAIL accepted error   delegated signer, indirect CRL as deployed in the ledger, lists the revoked DAC
+chip-generator  C22 PASS accepted error   delegated signer without the cRLSign key usage, lists the revoked DAC
+chip-generator  C23 FAIL accepted error   PAA CRL from a delegated signer (as live point 1799), revokes the PAI
+chip-generator  C24 INFO accepted warning valid CRL served PEM-encoded instead of DER, lists the revoked DAC
+chip-generator  C19 WEAK accepted silent  attack: forged CRL with the revoked DAC removed
+matter.js       C01 PASS revoked  silent  control: fresh, valid, lists the revoked DAC
+matter.js       C02 PASS accepted silent  control: fresh, valid, empty
+matter.js       C03 FAIL revoked  silent  expired 365 days, lists the revoked DAC
+matter.js       C04 WEAK accepted silent  expired 365 days, revoked DAC not yet listed
+matter.js       C05 FAIL revoked  silent  thisUpdate 100 days in the future, lists the revoked DAC
+matter.js       C06 FAIL revoked  silent  no nextUpdate field, lists the revoked DAC
+matter.js       C07 PASS accepted warning signed by an unrelated key, lists the revoked DAC
+matter.js       C08 PASS accepted warning authority key identifier names another key
+matter.js       C09 PASS accepted warning issuer name is not the signer
+matter.js       C10 PASS revoked  silent  issuer equals signer only after string normalisation (PrintableString VID)
+matter.js       C11 PASS accepted warning unrecognised critical CRL extension
+matter.js       C12 PASS accepted warning CRL URL returns 404
+matter.js       C13 PASS accepted warning CRL URL returns HTML
+matter.js       C14 PASS accepted warning DCL pins a digest the served CRL does not match
+matter.js       C15 INFO revoked  silent  DCL signer PEM has blank lines between base64 lines
+matter.js       C16 INFO accepted warning DCL dataFileSize differs from the served CRL
+matter.js       C17 PASS accepted warning issuer shared by two points, CRL lacks IssuingDistributionPoint
+matter.js       C18 PASS revoked  silent  valid listing CRL, point is record 151 of the ledger (pagination)
+matter.js       C20 INFO accepted warning CRL host accepts the connection and never answers
+matter.js       C21 PASS revoked  silent  delegated signer, indirect CRL as deployed in the ledger, lists the revoked DAC
+matter.js       C22 PASS accepted warning delegated signer without the cRLSign key usage, lists the revoked DAC
+matter.js       C23 PASS revoked  silent  PAA CRL from a delegated signer (as live point 1799), revokes the PAI
+matter.js       C24 INFO accepted warning valid CRL served PEM-encoded instead of DER, lists the revoked DAC
+matter.js       C19 PASS accepted warning attack: forged CRL with the revoked DAC removed
+{"chip-generator:FAIL": 10, "chip-generator:INFO": 4, "chip-generator:PASS": 8, "chip-generator:WEAK": 2, "matter.js:FAIL": 3, "matter.js:INFO": 4, "matter.js:PASS": 16, "matter.js:WEAK": 1}

@@ -16,7 +16,32 @@ Built for the SafeIoT Hackathon 2026, Track 1 (IoT vulnerability detection).
 > Status: early development. Findings are under coordinated disclosure and are not
 > published here yet.
 
-## Usage
+## Quick start
+
+```bash
+./pipeline_harness/revokecheck/run.sh          # differential harness, offline after fetch, ~80 s
+./pipeline_harness/revokecheck/run.sh ledger   # snapshot + audit + replay of the live DCL
+```
+
+The harness fetches connectedhomeip and rs-matter at pinned commits, installs pinned
+dependencies (including matter.js 0.18.1), runs the self tests and 24 synthetic cases, and
+writes a verdict matrix. See the [example matrix](4_analysis_output/revokecheck/example_matrix.md).
+
+## SafeIoT pipeline layout
+
+RevokeCheck follows the four-stage layout of the
+[SafeIoT vulnerability pipeline](https://github.com/systemsecurity-uiuc/safeiot-vuln-pipeline),
+so it can be added to a fork unchanged:
+
+| Stage | RevokeCheck |
+|---|---|
+| [1_analysis_object](1_analysis_object/revokecheck/README.md) | The live DCL and its CRLs; implementations at pinned versions |
+| [2_preprocess](2_preprocess/revokecheck/README.md) | Pinned environment; content-addressed ledger snapshot |
+| [3_security_analysis](3_security_analysis/revokecheck/README.md) | Ledger audit, differential harness, ledger replay |
+| [4_analysis_output](4_analysis_output/revokecheck/README.md) | Verdict matrix, findings, summaries |
+| [pipeline_harness](pipeline_harness/revokecheck/README.md) | `run.sh`: clean checkout to result |
+
+## Ledger commands
 
 ```bash
 python3 -m pip install cryptography
