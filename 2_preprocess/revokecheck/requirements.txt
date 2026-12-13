@@ -1,0 +1,6 @@
+# RevokeCheck itself needs only cryptography. The rest is what connectedhomeip's
+# credentials/generate_revocation_set.py imports, pinned to the versions the results used.
+cryptography==46.0.5
+click==8.5.1
+click-option-group==0.5.10
+requests==2.34.2

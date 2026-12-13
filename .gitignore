@@ -46,4 +46,17 @@ Thumbs.db
 *.md
 !README.md
 # >>> lock-and-load: markdown linked from README.md (generated, do not edit)
+!/1_analysis_object/revokecheck/README.md
+!/2_preprocess/revokecheck/README.md
+!/3_security_analysis/revokecheck/README.md
+!/4_analysis_output/revokecheck/README.md
+!/4_analysis_output/revokecheck/example_matrix.md
+!/pipeline_harness/revokecheck/README.md
 # <<< lock-and-load: markdown linked from README.md
+
+# SafeIoT pipeline stages: fetched objects, installed packages, run logs
+1_analysis_object/revokecheck/objects/
+2_preprocess/revokecheck/pylib/
+2_preprocess/revokecheck/.tmp/
+4_analysis_output/revokecheck/last_run/
+!4_analysis_output/revokecheck/example_run.log

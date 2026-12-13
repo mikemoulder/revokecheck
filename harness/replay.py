@@ -28,6 +28,7 @@ import time
 
 from .adapters.chip_generator import WRAPPER
 from .mockdcl import MockDcl, ReplayWorld
+from .run import GENERATOR, PYLIB
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 HIGH = {"critical", "high", "medium"}
@@ -51,7 +52,7 @@ def drop_delegated(world: ReplayWorld) -> list[str]:
 def run_generator(world: ReplayWorld, generator: str, pythonpath: str) -> tuple[list | None, str, float]:
     # Not /tmp: a revocation set for the whole ledger is several MB, and a full tmpfs truncates
     # it without the generator noticing.
-    scratch = ROOT / ".work" / "tmp"
+    scratch = ROOT / "2_preprocess/revokecheck/.tmp"
     scratch.mkdir(parents=True, exist_ok=True)
     with MockDcl(world) as mock, tempfile.TemporaryDirectory(dir=scratch) as d:
         out = os.path.join(d, "set.json")
@@ -107,8 +108,8 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="harness.replay")
     ap.add_argument("snapshot")
     ap.add_argument("--out", default="results/replay")
-    ap.add_argument("--chip-generator", default=str(ROOT / ".work/chip/credentials/generate_revocation_set.py"))
-    ap.add_argument("--chip-pythonpath", default=str(ROOT / ".work/pylib"))
+    ap.add_argument("--chip-generator", default=str(GENERATOR))
+    ap.add_argument("--chip-pythonpath", default=str(PYLIB))
     args = ap.parse_args(argv)
     snap = pathlib.Path(args.snapshot)
     report = {"snapshot": str(snap), "meta": json.loads((snap / "meta.json").read_text())}

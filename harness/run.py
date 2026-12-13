@@ -19,6 +19,9 @@ from .pki import Pki
 from .verdict import grade
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+OBJECTS = ROOT / "1_analysis_object/revokecheck/objects"     # stage 1: fetch.sh
+PYLIB = ROOT / "2_preprocess/revokecheck/pylib"              # stage 2: setup.sh
+GENERATOR = OBJECTS / "connectedhomeip/credentials/generate_revocation_set.py"
 
 
 def adapters(args):
@@ -38,10 +41,10 @@ def main(argv=None) -> int:
     ap.add_argument("--impl", action="append", required=True, choices=["chip-generator", "matterjs"])
     ap.add_argument("--case", action="append", help="run only these case ids")
     ap.add_argument("--out", default="results/harness")
-    ap.add_argument("--chip-generator", default=str(ROOT / ".work/chip/credentials/generate_revocation_set.py"))
-    ap.add_argument("--chip-pythonpath", default=str(ROOT / ".work/pylib"))
+    ap.add_argument("--chip-generator", default=str(GENERATOR))
+    ap.add_argument("--chip-pythonpath", default=str(PYLIB))
     ap.add_argument("--matterjs-dir", default=str(ROOT / "harness/node"))
-    ap.add_argument("--rs-matter", default=str(ROOT / ".work/rs-matter"),
+    ap.add_argument("--rs-matter", default=str(OBJECTS / "rs-matter"),
                     help="rs-matter checkout for the structural check (skipped if missing)")
     args = ap.parse_args(argv)
 
