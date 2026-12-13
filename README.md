@@ -59,6 +59,22 @@ settle it) or `unverifiable` (the evidence is not available).
 RevokeCheck reads only public ledger records and public CRLs. Every attack case uses a
 synthetic test PKI generated locally. It never touches a real vendor's keys or devices.
 
+## Validation
+
+- `python3 -m unittest tests.test_checks tests.test_harness`: 33 tests, including one that
+  requires the auditor to detect the defect behind every harness case.
+- `python3 -m harness.evaluate`: on 5 fresh synthetic PKIs the auditor detects 95 of 95
+  planted defects with no other medium-or-higher finding.
+- `python3 -m harness.crosscheck <snapshot>`: re-derives parsing, encoding, expiry and
+  signatures with the OpenSSL command line and lists every disagreement with the auditor.
+
+## AI assistance
+
+This project was built with substantial help from an AI coding assistant (Claude), which
+wrote much of the code and documentation under the author's direction. Every result the
+project reports was produced by running the code in this repository, and the tests and
+cross-checks above exist so that others can verify those results without trusting either of us.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
