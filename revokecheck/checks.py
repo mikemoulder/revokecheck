@@ -51,6 +51,7 @@ RULES = {r.id: r for r in [
     Rule("RC-IDP", "high", "matter-6.2.4.1 step 7b", "Shared issuer but CRL IssuingDistributionPoint does not name this URL"),
     Rule("RC-SIG", "critical", "rfc5280 6.3", "CRL signature does not verify with the signer key"),
     Rule("RC-ISSUER", "high", "rfc5280 6.3", "CRL issuer name is not the signer subject"),
+    Rule("RC-ISSUER-ENC", "medium", "rfc5280 7.1", "CRL issuer equals the signer subject only after string normalisation; byte-comparing consumers will not match it"),
     Rule("RC-EXPIRED", "high", "rfc5280 6.3", "CRL is past its nextUpdate"),
     Rule("RC-NO-NEXT", "medium", "rfc5280 6.3", "CRL has no nextUpdate"),
     Rule("RC-FUTURE", "medium", "rfc5280 6.3", "CRL thisUpdate is in the future"),
@@ -139,6 +140,15 @@ def issued_by(child: x509.Certificate, parent: x509.Certificate) -> bool:
         return False
 
 
+def names_equivalent(a: x509.Name, b: x509.Name) -> bool:
+    """RFC 5280 7.1 style comparison: same RDN sequence, values equal after case folding
+    and whitespace collapsing, regardless of DirectoryString type (PrintableString vs UTF8String)."""
+    def norm(name):
+        return [sorted((attr.oid.dotted_string, " ".join(str(attr.value).split()).casefold()) for attr in rdn)
+                for rdn in name.rdns]
+    return norm(a) == norm(b)
+
+
 def norm_skid(s: str | None) -> str:
     return (s or "").replace(":", "").upper()
 
@@ -200,7 +210,9 @@ def audit_point(p: dict, fetch: dict | None, crl_bytes: bytes | None, ctx: Conte
     try:
         signer = x509.load_pem_x509_certificate(p["crlSignerCertificate"].encode())
     except (KeyError, ValueError) as e:
-        add("RC-SIGNER-PARSE", "confirmed", str(e)[:120])
+        raw = p.get("crlSignerCertificate") or ""
+        why = "PEM has blank lines between base64 lines" if "\n\n" in raw.strip() else str(e)[:120]
+        add("RC-SIGNER-PARSE", "confirmed", f"rejected by pyca/cryptography (the SDK's parser): {why}")
         return out
     delegator = None
     if p.get("crlSignerDelegator"):
@@ -245,7 +257,9 @@ def audit_point(p: dict, fetch: dict | None, crl_bytes: bytes | None, ctx: Conte
             add("RC-KU", "confirmed", "KeyUsage present without cRLSign")
     except x509.ExtensionNotFound:
         add("RC-KU", "confirmed", "no KeyUsage extension")
-    if not (signer.not_valid_before_utc - CLOCK_SKEW <= ctx.now <= signer.not_valid_after_utc + CLOCK_SKEW):
+    # Shift "now" rather than the certificate dates: Matter PKI uses the RFC 5280
+    # no-expiry value 9999-12-31T23:59:59Z, and adding skew to it overflows.
+    if not (signer.not_valid_before_utc <= ctx.now + CLOCK_SKEW and ctx.now - CLOCK_SKEW <= signer.not_valid_after_utc):
         add("RC-SIGNER-EXPIRED", "confirmed", "signer outside validity",
             not_after=signer.not_valid_after_utc.isoformat())
 
@@ -300,7 +314,12 @@ def audit_point(p: dict, fetch: dict | None, crl_bytes: bytes | None, ctx: Conte
     if not crl.is_signature_valid(signer.public_key()):
         add("RC-SIG", "confirmed", "signature invalid for crlSignerCertificate key", **ev)
     if crl.issuer.public_bytes() != signer.subject.public_bytes():
-        add("RC-ISSUER", "confirmed", "issuer != signer subject", **ev)
+        if names_equivalent(crl.issuer, signer.subject):
+            diffs = [f"{a.oid.dotted_string}: {a._type.name} vs {b._type.name}"
+                     for a, b in zip(signer.subject, crl.issuer) if a._type != b._type]
+            add("RC-ISSUER-ENC", "confirmed", "same name, different string types (signer vs CRL): " + "; ".join(diffs), **ev)
+        else:
+            add("RC-ISSUER", "confirmed", f"issuer {crl.issuer.rfc4514_string()} != signer {signer.subject.rfc4514_string()}", **ev)
     if crl.next_update_utc is None:
         add("RC-NO-NEXT", "confirmed", "no nextUpdate", **ev)
     elif crl.next_update_utc < ctx.now - CLOCK_SKEW:

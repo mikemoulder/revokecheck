@@ -116,6 +116,19 @@ class CleanBaselines(unittest.TestCase):
                       dataDigest=base64.b64encode(hashlib.sha256(data).digest()).decode())
         self.assertEqual(rules(run(lab, p, data)), [])
 
+    def test_no_expiry_signer_certificate(self):
+        # RFC 5280 4.1.2.5: 99991231235959Z means "no well-defined expiration"; real DCL signers use it
+        lab = Lab()
+        lab.pai = (x509.CertificateBuilder().subject_name(lab.pai.subject).issuer_name(lab.paa.subject)
+                   .public_key(lab.pai_key.public_key()).serial_number(1)
+                   .not_valid_before(NOW - DAY).not_valid_after(dt.datetime(9999, 12, 31, 23, 59, 59, tzinfo=dt.timezone.utc))
+                   .add_extension(x509.BasicConstraints(True, 0), True)
+                   .add_extension(x509.KeyUsage(False, False, False, False, False, True, True, False, False), True)
+                   .add_extension(x509.SubjectKeyIdentifier.from_public_key(lab.pai_key.public_key()), False)
+                   .add_extension(x509.AuthorityKeyIdentifier.from_issuer_public_key(lab.paa_key.public_key()), False)
+                   .sign(lab.paa_key, hashes.SHA256()))
+        self.assertEqual(set(rules(run(lab))) - {"RC-NO-DIGEST"}, set())
+
     def test_http_and_missing_digest_are_hygiene_only(self):
         lab = Lab()
         found = run(lab, lab.point(dataURL="http://crl.lab.invalid/pai.crl"))
@@ -150,6 +163,22 @@ class PlantedDefects(unittest.TestCase):
     def test_issuer_mismatch(self):
         lab = Lab()
         self.assertOnly(run(lab, data=lab.crl(issuer=name("Someone Else"))), "RC-ISSUER")
+
+    def test_issuer_differs_only_in_string_type(self):
+        # seen in the live ledger: VID attribute PrintableString in the certificate, UTF8String in the CRL
+        lab = Lab()
+        pai_name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Lab PAI"),
+                              x509.NameAttribute(OID_VID, "FFF1", x509.name._ASN1Type.PrintableString)])
+        lab.pai = ca_cert(pai_name, name("Lab PAA"), lab.pai_key, lab.paa_key)
+        found = run(lab, data=lab.crl(issuer=name("Lab PAI")))
+        self.assertOnly(found, "RC-ISSUER-ENC")
+
+    def test_signer_pem_with_blank_lines(self):
+        lab = Lab()
+        broken = pem(lab.pai).replace("\n", "\n\n")
+        found = run(lab, lab.point(crlSignerCertificate=broken))
+        self.assertOnly(found, "RC-SIGNER-PARSE")
+        self.assertIn("blank lines", found[-1].message)
 
     def test_digest_mismatch(self):
         lab = Lab()
