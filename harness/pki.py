@@ -23,6 +23,7 @@ OID_PID = x509.ObjectIdentifier("1.3.6.1.4.1.37244.2.2")
 VID, PID = 0xFFF1, 0x8000
 GOOD_SERIAL = 0x1001
 REVOKED_SERIAL = 0x04D2
+PAI_SERIAL = 0x7A11
 DAY = dt.timedelta(days=1)
 
 
@@ -83,7 +84,7 @@ class Pki:
         paa_name = matter_name("Harness PAA")
         pai_name = matter_name("Harness PAI", VID)
         paa = build(paa_name, paa_name, paa_key, paa_key, ca=True, path_len=1)
-        pai = build(pai_name, paa_name, pai_key, paa_key, ca=True, path_len=0)
+        pai = build(pai_name, paa_name, pai_key, paa_key, ca=True, path_len=0, serial=PAI_SERIAL)
         keys = {GOOD_SERIAL: _key(), REVOKED_SERIAL: _key()}
         dac_name = lambda s: matter_name(f"Harness DAC {s:04X}", VID, PID)
         good = build(dac_name(GOOD_SERIAL), pai_name, keys[GOOD_SERIAL], pai_key, ca=False, serial=GOOD_SERIAL)
@@ -91,31 +92,35 @@ class Pki:
         return cls(now, paa_key, pai_key, attacker_key, paa, pai, good, revoked, keys)
 
     # ------------------------------------------------------------------ delegated signer
-    def delegated_signer(self, *, crl_sign: bool = True):
+    def delegated_signer(self, *, crl_sign: bool = True, under: str = "pai"):
         """A non-CA CRL signer issued by the PAI, profiled on the delegated signers in the live
         ledger (VID 0x6006): CA false, keyUsage cRLSign, issued by the delegator (the PAI)."""
         key = _key()
-        cert = (x509.CertificateBuilder().subject_name(matter_name("Harness CRL Signer", VID))
-                .issuer_name(self.pai.subject).public_key(key.public_key())
+        parent, parent_key = (self.paa, self.paa_key) if under == "paa" else (self.pai, self.pai_key)
+        name = matter_name("Harness PAA CRL Signer") if under == "paa" else matter_name("Harness CRL Signer", VID)
+        cert = (x509.CertificateBuilder().subject_name(name)
+                .issuer_name(parent.subject).public_key(key.public_key())
                 .serial_number(x509.random_serial_number())
                 .not_valid_before(self.now - 30 * DAY).not_valid_after(self.now + 3650 * DAY)
                 .add_extension(x509.BasicConstraints(False, None), True)
                 .add_extension(x509.KeyUsage(not crl_sign, False, False, False, False, False, crl_sign, False, False), True)
                 .add_extension(x509.SubjectKeyIdentifier.from_public_key(key.public_key()), False)
-                .add_extension(x509.AuthorityKeyIdentifier.from_issuer_public_key(self.pai_key.public_key()), False)
-                .sign(self.pai_key, hashes.SHA256()))
+                .add_extension(x509.AuthorityKeyIdentifier.from_issuer_public_key(parent_key.public_key()), False)
+                .sign(parent_key, hashes.SHA256()))
         return cert, key
 
     # ------------------------------------------------------------------ CRLs
     def crl(self, *, serials=(REVOKED_SERIAL,), this_update=None, next_update=None, signer_key=None,
             issuer: x509.Name | None = None, akid_key=None, critical_unknown_ext=False,
-            idp_url: str | None = None, drop_next_update=False, delegated=None) -> bytes:
+            idp_url: str | None = None, drop_next_update=False, delegated=None, authority: str = "pai") -> bytes:
         """DER CRL for the PAI. Defaults: valid, fresh (issued yesterday, 30 days validity).
 
         delegated=(signer_cert, signer_key) builds an indirect CRL like the live delegated ones:
         issued and signed by the delegated signer, critical IssuingDistributionPoint with
         indirectCRL and onlyContainsUserCerts, and a certificateIssuer naming the PAI on each entry.
+        authority="paa" makes it the PAA's CRL (entries are PAI serials, onlyContainsCACerts).
         """
+        auth_cert = self.paa if authority == "paa" else self.pai
         this_update = this_update or self.now - DAY
         next_update = next_update or this_update + 30 * DAY
         if delegated:
@@ -130,14 +135,15 @@ class Pki:
         if idp_url or delegated:
             b = b.add_extension(x509.IssuingDistributionPoint(
                 full_name=[x509.UniformResourceIdentifier(idp_url or "http://crl.invalid/pai.crl")], relative_name=None,
-                only_contains_user_certs=bool(delegated), only_contains_ca_certs=False, only_some_reasons=None,
+                only_contains_user_certs=bool(delegated) and authority == "pai",
+                only_contains_ca_certs=bool(delegated) and authority == "paa", only_some_reasons=None,
                 indirect_crl=bool(delegated), only_contains_attribute_certs=False), True)
         if critical_unknown_ext:
             b = b.add_extension(x509.UnrecognizedExtension(x509.ObjectIdentifier("1.3.6.1.4.1.99999.1"), b"\x05\x00"), True)
         for s in serials:
             rb = x509.RevokedCertificateBuilder().serial_number(s).revocation_date(this_update)
             if delegated:
-                rb = rb.add_extension(x509.CertificateIssuer([x509.DirectoryName(self.pai.subject)]), True)
+                rb = rb.add_extension(x509.CertificateIssuer([x509.DirectoryName(auth_cert.subject)]), True)
             b = b.add_revoked_certificate(rb.build())
         key = signer_key or self.pai_key
         crl = b.sign(key, hashes.SHA256())

@@ -21,7 +21,7 @@ import tempfile
 
 from cryptography import x509
 
-from ..pki import GOOD_SERIAL, REVOKED_SERIAL, skid_hex
+from ..pki import skid_hex
 from ..verdict import HANG_BUDGET, Observation
 
 NAME = "chip-generator"
@@ -87,11 +87,15 @@ def run(generator: str, pythonpath: str, pki, case, mock) -> Observation:
     # attribute log lines to the case point, not to the filler points of C18
     case_lines = [l for l in lines if "Filler" not in l and "filler" not in l]
     if entries is None:
-        return Observation(NAME, case.id, "error", "error", "error", "\n".join(lines[-5:]),
-                           {"exit": r.returncode})
+        # No revocation set was written. chip-tool then logs "No revocation data available" and
+        # IsEntityRevoked returns false for every certificate, so the consumer admits both DACs.
+        crash = next((l for l in reversed(log.splitlines()) if l and not l.startswith(" ")), "")
+        return Observation(NAME, case.id, "accepted", "accepted", "error", crash[-300:],
+                           {"exit": r.returncode, "crashed": True, "entries_total": None})
     akid = skid_hex(pki.pai)
     mine = [e for e in entries if e.get("issuer_subject_key_id", "").upper() == akid]
-    decision = "revoked" if chiptool_is_revoked(entries, pki.dac_revoked) else "accepted"
+    target = pki.pai if case.target == "pai" else pki.dac_revoked
+    decision = "revoked" if chiptool_is_revoked(entries, target) else "accepted"
     good = "revoked" if chiptool_is_revoked(entries, pki.dac_good) else "accepted"
     signal = "error" if any("ERROR" in l or "Traceback" in l for l in case_lines) else \
              "warning" if case_lines else "silent"

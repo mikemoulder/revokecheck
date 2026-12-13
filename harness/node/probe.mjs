@@ -5,7 +5,7 @@
 // null, PAA added as a non-production certificate); only the transport differs.
 //
 // usage: node probe.mjs <input.json>
-//   input: { base, paaDerHex, akid, issuerDnHex, revokedSerial, goodSerial }
+//   input: { base, paaDerHex, akid, issuerDnHex, revokedSerial, goodSerial, goodAkid?, goodIssuerDnHex? }
 // prints matter.js log lines, then one line: RESULT {...}
 import { readFileSync } from "node:fs";
 import { Bytes, Crypto, Environment, Logger, LogLevel, MockStorageService, StandardCrypto } from "@matter/general";
@@ -35,9 +35,13 @@ try {
     });
     await service.construction;
     await service.addCertificate(Bytes.fromHex(input.paaDerHex), "PAA", { isProduction: false });
-    for (const [key, serial] of [["revoked", input.revokedSerial], ["good", input.goodSerial]]) {
+    const asks = [
+        ["revoked", input.akid, input.revokedSerial, input.issuerDnHex],
+        ["good", input.goodAkid ?? input.akid, input.goodSerial, input.goodIssuerDnHex ?? input.issuerDnHex],
+    ];
+    for (const [key, akid, serial, issuerDn] of asks) {
         try {
-            result[key] = await service.isRevoked(input.akid, serial, input.issuerDnHex);
+            result[key] = await service.isRevoked(akid, serial, issuerDn);
         } catch (e) {
             result[key] = "error";
             result.errors.push(`${key}: ${e?.constructor?.name}: ${e?.message}`);

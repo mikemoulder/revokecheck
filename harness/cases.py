@@ -27,7 +27,7 @@ import base64
 import dataclasses
 import hashlib
 
-from .pki import DAY, REVOKED_SERIAL, Pki, matter_name, pem, skid_hex, VID
+from .pki import DAY, PAI_SERIAL, REVOKED_SERIAL, Pki, matter_name, pem, skid_hex, VID
 from cryptography.x509.name import _ASN1Type
 
 
@@ -50,6 +50,7 @@ class Case:
     points: list[dict]            # DCL revocation point records (dataURL is a path; base URL added at serve time)
     served: list[Served]
     filler_points: int = 0        # unrelated valid points listed BEFORE the case point (pagination)
+    target: str = "dac"           # whose revocation is asked: "dac" (under the PAI) or "pai" (under the PAA)
 
     @property
     def expected(self) -> str:
@@ -132,6 +133,22 @@ def build(pki: Pki) -> list[Case]:
         cases.append(Case(cid, title, rule, usable, True,
                           [_point(pki, path, crlSignerCertificate=pem(signer[0]), crlSignerDelegator=pem(pki.pai))],
                           [Served(path, pki.crl(serials=listed, delegated=signer, idp_url="http://127.0.0.1" + path))]))
+
+    # C23: the PAA's own CRL from a delegated signer the PAA issued, revoking the PAI. Profiled
+    # on live point 1799 (VID 0x6006, isPAA, signer not self-signed, no crlSignerDelegator).
+    signer = pki.delegated_signer(under="paa")
+    path = "/crl/C23/0.crl"
+    cases.append(Case("C23", "PAA CRL from a delegated signer (as live point 1799), revokes the PAI", None, True, True,
+                      [_point(pki, path, isPAA=True, vid=VID, crlSignerCertificate=pem(signer[0]),
+                              issuerSubjectKeyID=skid_hex(pki.paa))],
+                      [Served(path, pki.crl(serials=(PAI_SERIAL,), delegated=signer, authority="paa",
+                                            idp_url="http://127.0.0.1" + path))], target="pai"))
+
+    # C24: a valid CRL served PEM-encoded, as 5 live points do (VIDs 0x1037, 0x1516)
+    from cryptography import x509 as _x509
+    from cryptography.hazmat.primitives.serialization import Encoding
+    pem_crl = _x509.load_der_x509_crl(pki.crl(serials=listed)).public_bytes(Encoding.PEM)
+    simple("C24", "valid CRL served PEM-encoded instead of DER, lists the revoked DAC", "RC-PEM", None, True, pem_crl)
 
     # Attack-impact variant: what an on-path attacker would serve
     simple("C19", "attack: forged CRL with the revoked DAC removed", "RC-SIG", False, False,

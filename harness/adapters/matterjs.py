@@ -12,7 +12,7 @@ import re
 import subprocess
 import tempfile
 
-from ..pki import GOOD_SERIAL, REVOKED_SERIAL, der, skid_hex
+from ..pki import GOOD_SERIAL, der, skid_hex
 from ..verdict import HANG_BUDGET, Observation
 
 NAME = "matter.js"
@@ -28,13 +28,16 @@ def _decision(v) -> str:
 
 
 def run(node_dir: str, pki, case, mock) -> Observation:
+    target = pki.pai if case.target == "pai" else pki.dac_revoked
     payload = {
         "base": mock.base,
         "paaDerHex": der(pki.paa).hex(),
-        "akid": skid_hex(pki.pai),
-        "issuerDnHex": pki.dac_revoked.issuer.public_bytes().hex().upper(),
-        "revokedSerial": _hex(REVOKED_SERIAL),
+        "akid": skid_hex(pki.paa if case.target == "pai" else pki.pai),
+        "issuerDnHex": target.issuer.public_bytes().hex().upper(),
+        "revokedSerial": _hex(target.serial_number),
         "goodSerial": _hex(GOOD_SERIAL),
+        "goodAkid": skid_hex(pki.pai),
+        "goodIssuerDnHex": pki.dac_good.issuer.public_bytes().hex().upper(),
     }
     with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
         json.dump(payload, f)
